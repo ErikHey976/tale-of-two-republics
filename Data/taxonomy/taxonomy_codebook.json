@@ -1,0 +1,186 @@
+{
+  "n_chosen": 12,
+  "rationale": "This consensus taxonomy of ten categories is derived by merging recurring themes from the source taxonomies and consolidating distinct but related domains like agriculture and infrastructure into a broader economic policy category for clarity and balance. [Author curation: split the merged economic category into Economic Policy & Trade, Agriculture & Food, and Infrastructure & Transport (Infrastructure recurred standalone in 4/5 runs, Agriculture in 3/5; both central to the drift analysis). See Notes/stage_04_taxonomy.md.]",
+  "categories": [
+    {
+      "code": "GOV",
+      "name": "Government & Constitution",
+      "scope": "Covers the fundamental structure of the state, constitutional law, electoral systems, federal-state relations, and the procedures of government institutions.",
+      "examples_weimar": [
+        "Debates on the Weimar Constitution",
+        "Powers of the Reich President",
+        "Reich-Länder relations"
+      ],
+      "examples_frg": [
+        "Debates on the Basic Law (Grundgesetz)",
+        "Electoral law reform",
+        "Capital city question (Bonn vs. Berlin)"
+      ]
+    },
+    {
+      "code": "FIS",
+      "name": "Fiscal & Monetary Policy",
+      "scope": "Concerns national budgets, taxation, public debt, currency stability, financial market regulation, and reparations.",
+      "examples_weimar": [
+        "Managing hyperinflation and currency stabilization",
+        "Reparations policy (Dawes/Young Plan)",
+        "National budget and tax reform"
+      ],
+      "examples_frg": [
+        "Federal budget debates",
+        "Tax reform laws",
+        "Financial equalization between states (Finanzausgleich)"
+      ]
+    },
+    {
+      "code": "LAB",
+      "name": "Labor & Social Policy",
+      "scope": "Encompasses social insurance systems (pensions, unemployment, health), labor law, and welfare for specific groups like war victims, refugees, and families.",
+      "examples_weimar": [
+        "Unemployment insurance and benefits",
+        "Pensions for war victims (Kriegsopferversorgung)",
+        "Works Council Act (Betriebsrätegesetz)"
+      ],
+      "examples_frg": [
+        "The 'Great Social Reform' (Rentenreform)",
+        "Integration of refugees (Lastenausgleich)",
+        "Co-determination laws (Mitbestimmung)"
+      ]
+    },
+    {
+      "code": "INT",
+      "name": "International Relations & Treaties",
+      "scope": "Includes foreign policy, diplomatic relations, international agreements, border issues, and Germany's role in international organizations.",
+      "examples_weimar": [
+        "Treaty of Versailles and its consequences",
+        "League of Nations membership",
+        "Locarno Treaties"
+      ],
+      "examples_frg": [
+        "Paris Treaties and NATO integration",
+        "European Economic Community (EEC) policy",
+        "The Saar question and Franco-German relations"
+      ]
+    },
+    {
+      "code": "MIL",
+      "name": "Military & Defense",
+      "scope": "Pertains to the armed forces, defense budgets, armaments, disarmament, conscription, and military alliances.",
+      "examples_weimar": [
+        "Reichswehr budget and structure",
+        "Disarmament obligations",
+        "Construction of armored cruisers (Panzerkreuzer)"
+      ],
+      "examples_frg": [
+        "Establishment of the Bundeswehr",
+        "Defense contributions to NATO",
+        "Conscription law (Wehrpflichtgesetz)"
+      ]
+    },
+    {
+      "code": "SEC",
+      "name": "Internal Security & Public Order",
+      "scope": "Concerns public order, policing, intelligence services, emergency powers, and measures against political extremism.",
+      "examples_weimar": [
+        "Laws to protect the Republic",
+        "State of emergency declarations (Art. 48)",
+        "Bans on paramilitary organizations"
+      ],
+      "examples_frg": [
+        "Emergency Laws (Notstandsgesetze)",
+        "Establishment of federal security agencies (BKA, Verfassungsschutz)",
+        "Spiegel Affair"
+      ]
+    },
+    {
+      "code": "JUS",
+      "name": "Justice & Legal System",
+      "scope": "Covers the judicial system, civil and criminal law reform, legal procedures, amnesty laws, and the protection of fundamental rights.",
+      "examples_weimar": [
+        "Amnesty for political crimes",
+        "Reform of the criminal code",
+        "Debates on 'class justice'"
+      ],
+      "examples_frg": [
+        "Restitution laws (Wiedergutmachung)",
+        "Role of the Federal Constitutional Court",
+        "Statute of limitations for Nazi crimes"
+      ]
+    },
+    {
+      "code": "EDU",
+      "name": "Education & Culture",
+      "scope": "Relates to public education, school systems, universities, scientific research, cultural policy, and media regulation.",
+      "examples_weimar": [
+        "Debates on a national school law (Reichsschulgesetz)",
+        "Funding for scientific institutions",
+        "Cinema censorship"
+      ],
+      "examples_frg": [
+        "University funding and expansion",
+        "Cultural sovereignty of the Länder (Kulturhoheit)",
+        "Regulation of public broadcasting"
+      ]
+    },
+    {
+      "code": "ECO",
+      "name": "Economic Policy & Trade",
+      "scope": "Industry, commerce, and trade policy: economic regulation, prices and markets, foreign trade and tariffs, and energy and raw materials.",
+      "examples_weimar": [
+        "cartel and trust regulation (Kartelle)",
+        "Ruhr coal and heavy industry",
+        "trade treaties and tariffs (Handelsverträge, Zollpolitik)"
+      ],
+      "examples_frg": [
+        "social market economy (Soziale Marktwirtschaft)",
+        "anti-cartel law (Gesetz gegen Wettbewerbsbeschränkungen)",
+        "EEC common-market trade (EWG-Binnenmarkt)"
+      ]
+    },
+    {
+      "code": "AGR",
+      "name": "Agriculture & Food",
+      "scope": "Agricultural and food policy: farming and the rural economy, agricultural prices and subsidies, land and settlement, and food supply.",
+      "examples_weimar": [
+        "eastern agricultural aid (Osthilfe)",
+        "agrarian tariffs and the Reichslandbund",
+        "rural settlement and land reform (Siedlung)"
+      ],
+      "examples_frg": [
+        "the Green Plan farm subsidies (Grüner Plan)",
+        "EEC agricultural market orders (EWG-Agrarmarkt)",
+        "food supply and agricultural prices"
+      ]
+    },
+    {
+      "code": "INF",
+      "name": "Infrastructure & Transport",
+      "scope": "Transport, public works, and construction: railways, roads and waterways, housing and building, and postal and telecommunications networks.",
+      "examples_weimar": [
+        "the Reichsbahn and railway policy",
+        "housing construction and the housing shortage (Wohnungsbau)",
+        "waterways and canals (Wasserstraßen)"
+      ],
+      "examples_frg": [
+        "federal railways and road/autobahn building (Bundesbahn, Straßenbau)",
+        "social housing construction (sozialer Wohnungsbau)",
+        "the federal post and telecommunications (Bundespost)"
+      ]
+    },
+    {
+      "code": "OTH",
+      "name": "Other",
+      "scope": "A catch-all category for speeches on procedural matters, personal statements, or topics that do not fit into any of the specific policy domains.",
+      "examples_weimar": [
+        "Parliamentary rules of order (Geschäftsordnung)",
+        "Personal statements and disputes",
+        "Ceremonial addresses"
+      ],
+      "examples_frg": [
+        "Personal explanations of votes",
+        "Composition of parliamentary committees",
+        "Commemorative speeches"
+      ]
+    }
+  ]
+}

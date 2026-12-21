@@ -1,0 +1,196 @@
+% Speaker notesheet — compile with: pdflatex notesheet.tex
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{lmodern}
+\usepackage[margin=1.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+
+\definecolor{frg}{HTML}{1F6F8B}
+\definecolor{accent}{HTML}{B30000}
+\definecolor{ink}{HTML}{222222}
+\color{ink}
+
+\setlength{\parskip}{1pt}
+\setlist[itemize]{leftmargin=1.3em,itemsep=0pt,topsep=0.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=0pt,topsep=0.5pt,parsep=0pt}
+
+\titleformat{\section}{\large\bfseries\color{frg}}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{frg}}{}{0pt}{}
+\titlespacing{\section}{0pt}{5pt}{1.5pt}
+\titlespacing{\subsection}{0pt}{3.5pt}{1pt}
+\setcounter{secnumdepth}{0}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\footnotesize\color{gray}\thepage\,/\,\pageref{LastPage}}
+
+\newcommand{\hdr}[1]{\smallskip\noindent\textbf{#1}\par}
+
+\begin{document}
+
+{\Large\bfseries\color{frg} Speaker Notesheet --- First Presentation}\par
+\smallskip
+
+\section{Per-slide notes}
+
+\subsection{1 --- Title (\textit{A Tale of Two Republics})}
+\begin{itemize}
+  \item ``I'm the one not doing Canada --- same Track-C task, German corpus.''
+  \item One-liner: \textit{train a topic classifier on one republic, apply it to the next, measure where it breaks.}
+\end{itemize}
+
+\subsection{2 --- Why This Setup?}
+\begin{itemize}
+  \item The framework we all share --- an unsupervised pipeline, a supervised pipeline, and a Gemini reference, split across two eras.
+  \item \textbf{The difference:} my boundary is a \textit{political-system rupture}, not gradual drift. Weimar democracy $\rightarrow$ dictatorship + WWII $\rightarrow$ a brand-new Federal Republic.
+  \item Vocabulary turnover is violent: \textit{Reichswehr$\rightarrow$Bundeswehr}, \textit{Reparationen$\rightarrow$NATO-Beiträge}. Whole institutions get renamed.
+  \item \textbf{Claim to plant:} \textit{potentially harder} extrapolation test than within-Canada drift --- that's the point of the variant.
+\end{itemize}
+
+\subsection{3 --- Extrapolating Across the Gap}
+\begin{itemize}
+  \item Walk the figure left$\rightarrow$right: Weimar bars (1919--32), the grey 1933--48 band (no parliament in the corpus), FRG bars (1949--69).
+  \item \textbf{Everything trains on Weimar} --- features, the cluster$\rightarrow$category map, the classifiers. The FRG trains nothing.
+  \item The 16-year gap is what makes ``does it travel?'' a genuine question, not a formality.
+\end{itemize}
+
+\subsection{4 --- The Dataset}
+\begin{itemize}
+  \item \textbf{GerParCor} (Abrami, Bagci, Hammerla \& Mehler; Goethe University Frankfurt; LREC 2022): Reichstag + Bundestag plenary protocols, 1867--2021. I use Weimar 1919--32 + early Bonn 1949--69.
+  \item One XMI file per session; historical Fraktur protocols were OCR'd via Tesseract --- so the text is noisy.
+  \item The raw box shows genuine OCR artifacts: line-wrap splits (\textit{Be$\hookleftarrow$ratung}, \textit{stim$\hookleftarrow$men}), a garbled party tag \textit{(8?O)}, a dropped umlaut in \textit{Altestenausschuß}. This sets up the parsing challenge.
+  \item (After filtering --- chair turns, $<$100 words, duplicates --- 22k Weimar + 42k FRG = \textbf{64,483} substantive speeches.)
+\end{itemize}
+
+\subsection{5 --- Preprocessing: Lemmatization and Vectorization}
+\begin{itemize}
+  \item Two operations: \textbf{lemmatize} (spaCy, content words only) then \textbf{vectorize} (TF-IDF \textit{is} the vectorization step).
+  \item The example is faithful: \textit{``Verehrte Versammelte \ldots{} Wahlgang erfolgen''} $\rightarrow$ \texttt{versammelter wahl wahlgang erfolgen}. The greeting, articles, numbers, and procedural words (\textit{Geschäftsordnung}, \textit{Vizepräsidenten}) all drop.
+  \item spaCy keeps German \textbf{compounds whole} (\textit{Sozialdemokrat}, \textit{Geschäftsordnung}) --- chosen over stemming/UDPipe, which fragment them and lose the topic signal.
+  \item $\sim$645 stopwords removed; TF-IDF 1--2 grams $\rightarrow$ \textbf{92,004 features}, 86\% of which also occur in the FRG.
+\end{itemize}
+
+\subsection{6 --- Inducing the Taxonomy (Gemini 2.5 Pro)}
+\begin{itemize}
+  \item Rather than impose a schema, I \textbf{induced} one: Gemini 2.5 Pro, temperature 0.7, run \textbf{5$\times$} over different both-era samples, then a consensus-synthesis call merges them.
+  \item The prompt's load-bearing line: categories must be \textbf{abstract and era-neutral} (``Military \& Defense'' NOT ``Reichswehr''), so the schema travels across the rupture.
+  \item ``with human intervention'' $\rightarrow$ the detail to give if asked is in the \textbf{speaking note below}.
+\end{itemize}
+
+\hdr{Speaking note --- ``with human intervention''}
+\textit{The slide just says ``with human intervention''; here is the detail.}
+\begin{itemize}
+  \item \textbf{What Gemini's consensus did:} the synthesis call returned \textbf{10} categories but \textbf{over-merged} --- it folded \textit{Agriculture} \textbf{and} \textit{Infrastructure/Transport} into one broad ``Economic \& Structural Policy'' bucket (industry + agriculture + trade + transport + housing + energy).
+  \item \textbf{What I did:} split that one bucket back into three distinct domains --- \textbf{ECO} Economic Policy \& Trade, \textbf{AGR} Agriculture \& Food, \textbf{INF} Infrastructure \& Transport $\rightarrow$ \textbf{12 categories}. The other \textbf{9 categories are kept verbatim} from Gemini (scope + examples unchanged).
+  \item \textbf{Why it's justified, not arbitrary:} Infrastructure recurred as a \textbf{standalone category in 4/5} induction runs and Agriculture in \textbf{3/5} --- merging a 4/5 category contradicts the model's \textit{own} majority. Both also carry the most \textbf{era-distinct vocabularies} in the corpus (Weimar \textit{Osthilfe/Reichsbahn} vs FRG \textit{Grüner Plan/Bundesbahn}), so burying them would hide exactly the within-category drift that RQ\#1 measures.
+  \item \textbf{Why it's defensible methodologically:} an explicit, documented \textbf{author decision, not a re-prompt}. The raw 5 runs and the pure 10-category consensus stay on record in the notebook --- fully transparent; I did \textit{not} nudge the prompt to manufacture the split.
+  \item \textbf{One-line paper provenance:} \textit{``The taxonomy was induced by Gemini 2.5 Pro (five resampled both-era runs reconciled into a consensus). The authors then split Agriculture \& Food and Infrastructure \& Transport out of the consensus's merged economic category --- Infrastructure recurred as a standalone category in 4 of 5 runs, and both carry era-distinct vocabularies central to the drift analysis.''}
+\end{itemize}
+
+\subsection{7 --- The 12 Categories}
+\begin{itemize}
+  \item The frozen rubric: 12 categories (GOV \ldots{} OTH); the three red codes on the figure earlier (ECO/AGR/INF) are the author-split ones.
+  \item Then \textbf{all 64,483 speeches were labelled} against it: Gemini 2.5 Flash-Lite, T=0, first-500-word truncation, \texteuro7.78, \textbf{0 failures}.
+  \item The model-choice rationale lives under ``Selecting LLM Models'' (slide 14) / Q\&A.
+\end{itemize}
+
+\subsection{8 --- Topic Mix Shifts Across the Rupture}
+\begin{itemize}
+  \item The required descriptive figure. The topic mix visibly shifts, and it's \textbf{historically coherent}: Fiscal/Government shrink; Labor/Infrastructure/International grow into the Cold-War welfare state.
+  \item Framing to land: the shared label space is a \textbf{control, not a leak} --- the models still train only on Weimar; the shared taxonomy just lets me compare the two eras on one ruler.
+\end{itemize}
+
+\subsection{9 --- The Crux of Extrapolation}
+\begin{itemize}
+  \item The one line that matters: \texttt{fit\_transform} on Weimar, \texttt{transform} on FRG. The vocabulary is \textbf{frozen} to Weimar.
+  \item Worked example: FRG \textit{``Die Bundesbahn braucht Kohle.''} $\rightarrow$ \texttt{kohle} \textbf{is} in the Weimar vocab (kept, weighted by Weimar's IDF); \texttt{bundesbahn} is \textbf{not} (Weimar said \textit{Reichsbahn}) $\rightarrow$ dropped, invisible to the model.
+  \item Fitting on FRG's own words would leak the future and defeat the test --- see the leakage Q below.
+\end{itemize}
+
+\subsection{10 --- Supervised: Logistic Regression (In-Period)}
+\begin{itemize}
+  \item L1 logistic regression on the frozen TF-IDF, fixed 20\% holdout (stratified by year $\times$ category). \textbf{F1-macro = 0.66.}
+  \item Per-class bar: Agriculture/Education/Labor strongest; top features clean per class (FIS: \textit{steuer}, AGR: \textit{landwirtschaft}).
+  \item \textbf{SEC (Internal Security) is the hardest class} --- it leaks into Military/Justice/Government.
+\end{itemize}
+
+\subsection{11 --- Unsupervised: NMF \& KMeans (K-Sweep)}
+\begin{itemize}
+  \item KMeans + NMF on the \textbf{same} frozen features; each cluster $\rightarrow$ category by its members' modal Gemini label; K chosen by held-out F1.
+  \item \textbf{NMF is stronger: 0.44 at K=30; KMeans 0.39.}
+  \item Lower than LR --- \textit{expected}; unsupervised structure is a cruder proxy. The real question is which one \textbf{drops less} on the FRG.
+  \item \textbf{Convergent finding: SEC forms no cluster in any method} --- the same hard class, seen from the unsupervised side. A strong hint about where extrapolation will fail.
+\end{itemize}
+
+\subsection{12 --- The Scoreboard So Far}
+\begin{itemize}
+  \item The table \textit{is} the roadmap: the in-period column is filled; the \textbf{FRG / Gap columns (red ?) are the whole paper}, filled next stage.
+  \item Gemini = the reference (1.00), scored against, not competing. Greyed \textbf{XGBoost} = planned second supervised model.
+\end{itemize}
+
+\subsection{13 --- Progress and Roadmap}
+\begin{itemize}
+  \item \textbf{Done (Presentation 1):} acquire $\rightarrow$ parse $\rightarrow$ preprocess $\rightarrow$ taxonomy $\rightarrow$ label $\rightarrow$ in-period supervised (LR) + unsupervised (NMF/KMeans).
+  \item \textbf{Next (Presentation 2):} train XGBoost $\rightarrow$ propagate to the FRG (\textit{the gap}) $\rightarrow$ hand-validate $\sim$100--200 $\rightarrow$ estimate Gemini label noise $\rightarrow$ analysis + paper.
+  \item Everything reproducible from notebooks, single seed (711), git-tracked.
+\end{itemize}
+
+\subsection{14 --- Challenges and Decisions \textnormal{(the slide I most want feedback on)}}
+\textit{Five bare topics on the slide --- narrate each from these points.}
+\begin{itemize}
+  \item \textbf{OCR and Parsing:} Fraktur OCR garbles party tags and splits compounds across line-breaks; repaired via a corpus self-dictionary rejoin. Residual noise is acceptable for topic classification.
+  \item \textbf{Establishing the Taxonomy:} induced from the data (not a fixed schema); 5 resampled Pro runs $\rightarrow$ consensus; the documented author-split of the over-merged economic category (full detail in the slide-6 note).
+  \item \textbf{Selecting LLM Models:} Pro for induction (quality matters there); Flash-Lite for the 64k bulk labelling. Flash-Lite vs Flash agreed $\sim$84\%; a Pro arbiter saw no quality gap $\rightarrow$ chose on cost (3$\times$ cheaper, $\sim$40\% faster). \texteuro7.78 total.
+  \item \textbf{Selecting Classification Methods:} KMeans + NMF (dropped LDA --- gensim won't build on Python 3.14, and sklearn-LDA underperformed); LR now, XGBoost next. NMF is cleaner on TF-IDF.
+  \item \textbf{Scope of the Project:} trimmed per the guidelines (``more questions $\neq$ more points'') --- hand-judge $\sim$150 not 500; a cheap $\sim$100-speech label-noise check instead of a full temperature ablation.
+  \item \textit{(Environment aside if asked:} \texttt{pd.to\_datetime} \textit{hard-crashes the kernel on this Python 3.14 env $\rightarrow$ derive year by string-slicing the date.)}
+\end{itemize}
+
+\subsection{15 --- Questions and Feedback}
+\begin{itemize}
+  \item Hand to Q\&A; put the lecturer questions (below) to the room.
+\end{itemize}
+
+\newpage
+
+\section{Anticipated questions (and my answers)}
+\begin{itemize}
+  \item \textbf{``Why fit the vectorizer on Weimar only --- why would fitting on the FRG defeat the test?''} Because it leaks test-period vocabulary and weighting into the features, so the FRG is no longer a genuine out-of-sample evaluation --- and it would hide the drift we're trying to quantify. (It's \textit{distributional} leakage, not label leakage --- the vectorizer never sees labels --- but it still breaks the forward-prediction premise and lets FRG-only words become representable. Standard ML hygiene: fit preprocessing on train only, \texttt{transform} the test set.)
+  \item \textbf{``Why not hand-label the FRG properly for ground truth?''} Budget; the defensible compromise is Gemini-on-FRG as the reference, validated against $\sim$150 hand-labels (I report the agreement). Pure hand-labelling 500 was descoped.
+  \item \textbf{``Isn't using Gemini to both label and judge circular?''} Yes for the supervised model (it's trained on Gemini labels) --- the judge-trains-the-student concern. The unsupervised side is \textit{not} trained on Gemini, so it's the cleaner test; the hand-label subset is the audit. I discuss this explicitly in the paper.
+  \item \textbf{``Why is your in-period F1 (0.66) only that high?''} 12 classes, \texttt{balanced} weighting (favours small-class recall over headline accuracy), and genuinely hard boundary classes (SEC). The paper is about the \textit{gap}, not maxing the in-period number.
+  \item \textbf{``Why German over Canadian --- isn't it just harder for no reason?''} The rupture is the scientific point: a clean natural experiment in vocabulary turnover. Supervisor pre-approved it.
+  \item \textbf{``Does 86\% vocab overlap mean drift is small?''} Overlap of \textit{feature presence} $\neq$ stable \textit{meaning/usage}. Within-category drift is precisely what the next stage measures.
+  \item \textbf{``Why NMF/KMeans, not embeddings + HDBSCAN?''} Guidelines ask for $\geq$2 of the menu; KMeans + NMF satisfy it on the frozen TF-IDF and keep the unsupervised side directly comparable to the supervised features. Embeddings are a possible later upgrade.
+\end{itemize}
+
+\section{Questions to put to the lecturer (raise verbally in the discussion)}
+\textit{Cut from the deck --- ask them during Q\&A to steer the graded components.}
+\begin{enumerate}
+  \item \textbf{Ground truth:} Is \textbf{Gemini-on-FRG as the reference} (guidelines option 2) defensible as the \textit{primary} ground truth for the out-of-period evaluation, with $\sim$150 hand-labels only as a validation anchor?
+  \item \textbf{RQ commitment:} Is committing to \textbf{RQ \#1 (gap decomposition) + \#4 (clusters vs classifier travel), plus \#8 in-period} a sensible ``answer at least two''?
+  \item \textbf{Method substitution:} Any concern with \textbf{NMF replacing LDA}, given the Python-3.14 constraint (gensim won't build)?
+  \item \textit{(Optional 4th:)} Is the \textbf{descoping} --- hand-judge 500$\rightarrow\sim$150, full temperature ablation $\rightarrow$ cheap $\sim$100-speech noise check --- acceptable for the page/effort budget?
+\end{enumerate}
+
+\newpage
+
+\section{Concept cheat-sheet (quick reference for this project)}
+\begin{itemize}
+  \item \textbf{XMI} --- XML Metadata Interchange, the standoff-annotation format of the UIMA project, which GerParCor ships in. Each session is one XMI file holding the document text \textit{plus} spaCy3 linguistic annotations. Those annotations are \textit{session-level}, not per-speech, so I ignore them and pull only the raw text --- the \texttt{sofaString} (``Subject of Analysis'') --- then re-segment into speeches and re-process it myself (Notebooks 02--03).
+  \item \textbf{TF--IDF} (Term Frequency $\times$ Inverse Document Frequency) --- the standard way to turn text into numbers. \textbf{TF}: how often a term occurs in a given speech. \textbf{IDF}: $\log$(corpus size $/$ number of speeches containing the term) --- small for ubiquitous words, large for rare ones. Their product up-weights words distinctive to a speech and down-weights filler. I use 1--2 word grams and drop terms in $<$10 speeches. Crucially I \textit{fit} (learn the vocabulary + IDF weights) on \textbf{Weimar only} $\rightarrow$ a frozen 92,004-dimensional sparse vector per speech, then \textit{apply} it unchanged to the FRG (FRG-only words have no slot and simply vanish --- the realistic extrapolation constraint). Every downstream model reads these vectors.
+  \item \textbf{Temperature} --- an LLM picks each next token from a probability distribution; temperature scales that distribution's sharpness. \textbf{T=0} always takes the most-likely token (deterministic, reproducible) --- used for the 64k bulk labels, with ``thinking'' off. Higher T flattens the distribution $\rightarrow$ more varied output. I induced the taxonomy at \textbf{0.7} (I \textit{want} run-to-run variety, to test whether the same categories keep recurring) and labelled at \textbf{0} (I want consistency), and will estimate label noise by re-labelling a sample at \textbf{T$>$0} and measuring how often Gemini contradicts itself.
+  \item \textbf{Logistic Regression} --- a linear supervised classifier. It learns a weight for every (feature, class) pair and scores a speech by the weighted sum of its TF--IDF features, picking the highest-scoring of the 12 classes. \textbf{L1} regularisation drives most weights to exactly zero, so each class ends up defined by a short, readable list of words (e.g.\ FIS: \textit{steuer}). \textbf{Class-balanced} weighting stops the big categories from swamping the small ones. Fast, transparent, and my in-period supervised baseline (F1-macro 0.66).
+  \item \textbf{F1-macro} --- \textbf{precision} = of the speeches I called class X, how many really are X; \textbf{recall} = of the speeches that truly are X, how many I caught. \textbf{F1} is their harmonic mean (punishes being good at only one). \textbf{Macro} averages the 12 per-class F1 scores with \textit{equal} weight, regardless of class size --- so a rare class like Internal Security counts as much as a common one. That makes it the honest headline number under class imbalance (range 0--1, higher better).
+  \item \textbf{KMeans + NMF} --- two unsupervised methods, both run on the same frozen Weimar TF--IDF (the guidelines ask for $\geq$2, so a finding must survive across methods). \textbf{KMeans} places K ``centroids'' and assigns each speech to its nearest one --- \textit{hard}, single-cluster membership. \textbf{NMF} (Non-negative Matrix Factorisation) decomposes the TF--IDF matrix into K additive, parts-based ``topics''; a speech's topic is its largest component --- \textit{soft}, overlapping structure. Neither knows the categories, so I map each cluster/topic to the category that is the \textit{modal Gemini label} of its members. K is chosen by held-out F1 (NMF 0.44, KMeans 0.39 at K=30).
+  \item \textbf{XGBoost} --- a gradient-boosted decision-tree classifier. It builds an ensemble of many shallow trees \textit{sequentially}, each new tree fitting the errors the previous ones still make; because trees split on feature thresholds, it captures non-linear feature \textit{interactions} a linear model cannot. Typically a few F1 points stronger than logistic regression on the same features, at the cost of interpretability. Planned as my second supervised model --- both to push in-period accuracy and to test robustness to model choice.
+\end{itemize}
+
+\end{document}

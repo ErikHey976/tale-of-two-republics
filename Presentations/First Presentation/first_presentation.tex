@@ -1,0 +1,336 @@
+% First Presentation — Track C status update (ungraded, ~20 min)
+% Compile with: pdflatex first_presentation.tex  (run twice for the slide counter)
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+
+% ---------------------------------------------------------------- clean theme
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\useinnertheme{rectangles}
+
+\definecolor{weimar}{HTML}{8C2D04}
+\definecolor{frg}{HTML}{1F6F8B}
+\definecolor{ink}{HTML}{222222}
+\definecolor{accent}{HTML}{B30000}
+
+\setbeamercolor{frametitle}{fg=frg,bg=white}
+\setbeamercolor{title}{fg=frg}
+\setbeamercolor{structure}{fg=frg}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamerfont{subtitle}{size=\small}
+\setbeamertemplate{frametitle}{%
+  \vskip6pt\insertframetitle\par
+  \vskip1.5pt{\color{frg}\hrule height 1pt}\vskip2pt}
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=2ex,rightskip=1.2em]{}%
+    \hfill{\footnotesize\color{gray}\insertframenumber/\inserttotalframenumber}%
+  \end{beamercolorbox}}}
+\setbeamertemplate{itemize items}[circle]
+
+% --------------------------------------------------------------- code listings
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{frg}\bfseries,
+  commentstyle=\color{weimar}\itshape,
+  stringstyle=\color{teal},
+  numbers=none, frame=single, rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!6},
+  showstringspaces=false, breaklines=true, columns=fullflexible,
+  literate=%
+    {ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {ß}{{\ss}}1
+    {Ä}{{\"A}}1 {Ö}{{\"O}}1 {Ü}{{\"U}}1 {é}{{\'e}}1
+    {§}{{\S}}1
+    {→}{{$\rightarrow$}}1 {×}{{$\times$}}1
+}
+
+% ----------------------------------------------------------------- title meta
+\title{\textbf{A Tale of Two Republics}}
+\subtitle{Temporal extrapolation of German parliamentary speech topics from Weimar to Bonn}
+\author{Erik Heyden}
+\institute{M12 Evaluation of Econometric Methods \quad\textbar\quad Supervisor: Mathias Bühler}
+\date{First Presentation --- 16 June 2026}
+
+\begin{document}
+
+% ============================================================ 1. title
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ============================================================ 2. the variant
+\begin{frame}{Why This Setup?}
+  \vskip6pt
+  Chosen Framework:
+  \vskip10pt
+  \begin{itemize}
+    \item Train on \textbf{\color{weimar}Weimar} (1919--1932), apply to \textbf{\color{frg}FRG} (1949--1969)
+    \item \textbf{Different political systems} with dictatorship + WWII in between
+    \item Vocabulary turns over hard: \textit{Reichswehr} $\rightarrow$ \textit{Bundeswehr}, \textit{Reparationen} $\rightarrow$ \textit{NATO-Beiträge}
+  \end{itemize}
+  \vskip10pt
+  Potentially harder extrapolation test than within-country drift.
+\end{frame}
+
+% ============================================================ 2b. setup figure
+\begin{frame}{Extrapolating Across the Gap}
+  \begin{center}
+    \includegraphics[width=0.92\textwidth]{figures/fig1_timeline.png}
+  \end{center}
+  \vskip-2pt
+  {\small\centering
+  Train every model \textbf{only on Weimar}, then compare how well each extrapolates onto Bonn.\par}
+\end{frame}
+
+% ============================================================ 3. the dataset
+\begin{frame}[fragile]{The Dataset}
+  \footnotesize
+  \begin{itemize}
+    \item \textbf{GerParCor} --- German Parliamentary Corpus (Abrami, Bagci, Hammerla \& Mehler, Goethe University Frankfurt; LREC 2022). Reichstag + Bundestag plenary protocols, 1867--2021
+    \item Format: one \textbf{XMI} file per session, with session-date metadata; historical Fraktur protocols OCR'd via Tesseract
+  \end{itemize}
+  \vskip4pt
+  {\scriptsize\color{gray} Raw session text example:}
+\begin{lstlisting}[basicstyle=\fontsize{8.5}{10.2}\selectfont\ttfamily]
+Meine Damen und Herren! Ich eröffne die Be
+ratung über §§ 1. Die Redezeit ist im Altestenausschuß
+auf 10 Minuten festgesetzt. Der Herr Berichterstatter
+verzichtet.
+
+Das Wort hat der Herr Abgeordnete Krätzig.
+
+Krätzig (8?O), Abgeordneter: Meine Damen und
+Herren! Meine Fraktion wird gegen die Verlängerung
+des Gesetzes über Depot- und Depositengeschäfte stim
+men. [...]
+\end{lstlisting}
+\end{frame}
+
+% ============================================================ 5. preprocessing (Notebook 03)
+\begin{frame}[fragile]{Preprocessing: Lemmatization and Vectorization}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{Lemmatise} (spaCy, content words only): keeps German \textbf{compounds whole}, e.g.\ \textit{Sozialdemokrat}, \textit{Geschäftsordnung}
+        \item Drop \textbf{645 stopwords} (German + procedural + curated from a doc-frequency diagnostic)
+        \item \textbf{TF--IDF}, 1--2 grams, rare terms dropped $\rightarrow$ \textbf{92{,}004 features}; 86\% also occur in the FRG
+        \item Vectoriser \textbf{fit on Weimar only}, then frozen
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \scriptsize Lemmatization example:
+\begin{lstlisting}
+RAW : Verehrte Versammelte, nach unserer
+      Geschäftsordnung soll die Wahl der drei
+      Vizepräsidenten je in einem besonderen
+      Wahlgang erfolgen.
+
+LEM : versammelter wahl wahlgang erfolgen
+\end{lstlisting}
+      \vskip3pt
+      {\scriptsize\color{gray} Content POS only (NOUN/PROPN/ADJ/VERB);
+      inflections collapsed, function words gone.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================ 5b. inducing the taxonomy
+\begin{frame}[fragile]{Inducing the Taxonomy (Gemini 2.5 Pro)}
+  \centering
+  \begin{minipage}[t]{0.5\textwidth}
+      {\scriptsize\color{gray} Induction prompt (excerpt):}
+\begin{lstlisting}[basicstyle=\fontsize{7}{8.4}\selectfont\ttfamily]
+You are a political scientist building a topic
+codebook for German parliamentary speeches.
+
+TASK: Induce ONE policy-topic taxonomy that
+works for BOTH eras; propose 8-12 categories.
+
+HARD CONSTRAINTS:
+1. ABSTRACT, ERA-NEUTRAL domains, never period-
+   specific: "Military & Defense" NOT
+   "Reichswehr" / "Bundeswehr".
+2. Mutually exclusive, collectively exhaustive.
+3. Exactly one catch-all "Other".
+4. Each category realized in BOTH eras.
+\end{lstlisting}
+  \end{minipage}\hspace{0.03\textwidth}%
+  \begin{minipage}[t]{0.38\textwidth}
+      \footnotesize\vspace{1.2em}
+      \begin{itemize}
+        \item \textbf{Gemini 2.5 Pro}, temperature \textbf{0.7}
+        \item Run 5$\times$ over different both-era samples
+        \item A consensus-synthesis call merges the 5 into one codebook, with \textbf{human intervention}
+      \end{itemize}
+  \end{minipage}
+\end{frame}
+
+% ============================================================ 5c. the 12 categories
+\begin{frame}{The 12 Categories}
+  \centering
+  \vskip8pt
+  {\small\renewcommand{\arraystretch}{1.45}%
+  \begin{tabular}{@{}rl@{\hspace{2.2em}}rl@{}}
+    {\color{frg}\textbf{GOV}} & Government \& Constitution      & {\color{frg}\textbf{INT}} & International Relations \& Treaties\\
+    {\color{frg}\textbf{FIS}} & Fiscal \& Monetary Policy       & {\color{frg}\textbf{MIL}} & Military \& Defense\\
+    {\color{frg}\textbf{ECO}} & Economic Policy \& Trade        & {\color{frg}\textbf{SEC}} & Internal Security \& Public Order\\
+    {\color{frg}\textbf{AGR}} & Agriculture \& Food             & {\color{frg}\textbf{JUS}} & Justice \& Legal System\\
+    {\color{frg}\textbf{INF}} & Infrastructure \& Transport     & {\color{frg}\textbf{EDU}} & Education \& Culture\\
+    {\color{frg}\textbf{LAB}} & Labor \& Social Policy          & {\color{frg}\textbf{OTH}} & Other\\
+  \end{tabular}}
+  \vskip12pt
+  {\footnotesize Applied to all 64{,}483 speeches across \textbf{both eras} with \textbf{Gemini 2.5 Flash-Lite}, temperature 0.}
+\end{frame}
+
+% ============================================================ 6. taxonomy + mix
+\begin{frame}{Topic Mix Shifts Across the Rupture}
+  \begin{center}
+    \includegraphics[width=0.96\textwidth]{figures/fig2_catshares.png}
+  \end{center}
+  \vskip-4pt
+  {\footnotesize\centering
+  Historically coherent: \textbf{\color{frg}FIS/GOV} shrink, \textbf{\color{frg}LAB/INF/INT} grow
+  into the Cold-War welfare state.\par}
+\end{frame}
+
+% ============================================================ 7. core trick code
+\begin{frame}[fragile]{The Crux of Extrapolation}
+  \footnotesize Fit the vectoriser on \textbf{Weimar only}; the FRG inherits a frozen vocabulary.
+\begin{lstlisting}[language=Python]
+vectorizer = TfidfVectorizer(ngram_range=(1,2), min_df=10, ...)
+X_weimar = vectorizer.fit_transform(w["lemmas_clean"])  # FIT on Weimar
+X_frg    = vectorizer.transform(f["lemmas_clean"])       # TRANSFORM FRG, frozen vocab
+# vocabulary: 92,004 features  |  86.0% also occur in the FRG
+\end{lstlisting}
+  \vskip6pt
+  {\footnotesize
+  \textbf{Example} --- FRG speech \textit{``Die Bundesbahn braucht Kohle.''}\\ $\rightarrow$ lemmas \texttt{bundesbahn, kohle}
+  \begin{itemize}\setlength\itemsep{1pt}
+    \item \texttt{kohle} \emph{is} in the Weimar vocabulary $\rightarrow$ kept, weighted by Weimar's IDF
+    \item \texttt{bundesbahn} is \emph{not} (Weimar said \textit{Reichsbahn}) $\rightarrow$ dropped, invisible to the model
+  \end{itemize}}
+\end{frame}
+
+% ============================================================ 8. supervised result
+\begin{frame}{Supervised: Logistic Regression (In-Period)}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{figures/fig3_inperiod_f1.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \footnotesize
+      L1 logistic regression on the frozen TF--IDF, fixed 20\% holdout
+      (stratified by year $\times$ category).
+      \vskip6pt
+      \textbf{F1-macro = 0.66}.
+      \vskip6pt
+      Top features are clean per class\\ (FIS: \textit{steuer}, AGR: \textit{landwirtschaft}).
+      \vskip6pt
+      \textbf{\color{accent}SEC is the hardest class}\\ $\rightarrow$ it leaks into MIL/JUS/GOV.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================ 9. unsupervised result
+\begin{frame}{Unsupervised: NMF \& KMeans (K-Sweep)}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{figures/fig4_ksweep.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \footnotesize
+      KMeans + NMF on the same frozen TF--IDF; each cluster $\rightarrow$ category by its members'
+      modal Gemini label. K chosen by held-out F1.
+      \vskip6pt
+      NMF is the stronger method, reaching \textbf{0.44} F1-macro at K=30. KMeans trails at \textbf{0.39}.
+      \vskip6pt
+      Expected lower F1-macro; unsupervised structure is a cruder proxy. The real question
+      is which one \emph{drops less} on the FRG.
+      \vskip6pt
+      {\color{accent}\textbf{SEC forms no cluster in any method}}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================ 10. standings
+\begin{frame}{The Scoreboard So Far}
+  \centering
+  \vskip6pt
+  {\renewcommand{\arraystretch}{1.35}\small
+  \begin{tabular}{l c c c}
+    \toprule
+    \textbf{Method} & \textbf{In-period} & \textbf{FRG} & \textbf{Gap} \\
+    \midrule
+    Gemini (oracle)        & 1.00          & 1.00                 & ---                  \\
+    LR (supervised)        & \textbf{0.66} & {\color{accent}\textbf{?}} & {\color{accent}\textbf{?}} \\
+    {\color{gray}XGBoost (supervised)} & {\color{gray}\itshape planned} & {\color{gray}\textbf{?}} & {\color{gray}\textbf{?}} \\
+    NMF K=30 (unsup.)      & \textbf{0.44} & {\color{accent}\textbf{?}} & {\color{accent}\textbf{?}} \\
+    KMeans K=30 (unsup.)   & \textbf{0.39} & {\color{accent}\textbf{?}} & {\color{accent}\textbf{?}} \\
+    \bottomrule
+  \end{tabular}}
+  \vskip4pt
+  {\scriptsize\color{gray} F1-macro; in-period $=$ held-out Weimar. Gemini is the reference every method is scored against.}
+\end{frame}
+
+% ============================================================ pipeline status (moved here)
+\begin{frame}{Progress and Roadmap}
+  \footnotesize
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.06\textwidth}\end{column}
+    \begin{column}{0.5\textwidth}
+      {\color{frg}\textbf{Done (Presentation 1)}}\\[6pt]
+      {\color{frg}\textbf{01}}\enspace Acquire GerParCor --- 2{,}447 sessions\\[3pt]
+      {\color{frg}\textbf{02}}\enspace Parse speeches --- \textbf{64{,}483} turns\\[3pt]
+      {\color{frg}\textbf{03}}\enspace Preprocess --- frozen Weimar TF--IDF\\[3pt]
+      {\color{frg}\textbf{04}}\enspace Taxonomy --- \textbf{12 categories}\\[3pt]
+      {\color{frg}\textbf{05}}\enspace Gemini labelling --- both eras, 0 failures\\[3pt]
+      {\color{frg}\textbf{06}}\enspace Supervised (LR) in-period --- F1 \textbf{0.66}\\[3pt]
+      {\color{frg}\textbf{07}}\enspace Unsupervised K-sweep --- NMF/KMeans
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      {\color{accent}\textbf{Next (Presentation 2)}}\\[6pt]
+      {\color{accent}\textbf{08}}\enspace Train XGBoost (2nd supervised model)\\[3pt]
+      {\color{accent}\textbf{09}}\enspace Propagate to FRG; \textbf{the gap}\\[3pt]
+      {\color{accent}\textbf{10}}\enspace Hand-validate $\sim$100--200 FRG speeches\\[3pt]
+      {\color{accent}\textbf{11}}\enspace Estimate Gemini label noise\\[3pt]
+      {\color{accent}\textbf{12}}\enspace Analysis + Paper
+      \vskip10pt
+      {\color{gray}\rule{\linewidth}{0.4pt}}\\[3pt]
+      Everything reproducible from notebooks;\\ seed 711 throughout; git-tracked.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================ 11. challenges
+\begin{frame}{Challenges and Decisions}
+  \vskip10pt
+  \large
+  \begin{itemize}\setlength\itemsep{10pt}
+    \item OCR and Parsing
+    \item Establishing the Taxonomy
+    \item Selecting LLM Models
+    \item Selecting Classification Methods
+    \item Scope of the Project
+  \end{itemize}
+\end{frame}
+
+% ============================================================ closing
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\Huge\color{frg}\textbf{Questions and Feedback}}
+  \end{center}
+  \vfill
+\end{frame}
+
+\end{document}

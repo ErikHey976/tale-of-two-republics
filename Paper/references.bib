@@ -1,0 +1,75 @@
+% =====================================================================
+%  References for "A Tale of Two Republics"
+%  Five sources, each verified against the publisher/source of record
+%  (within the guidelines' 3-5 citation budget).
+%    (1) abrami-etal-2022-german       -- corpus / data source (GerParCor)
+%    (2) ash2023textalgorithms         -- text-as-data methods anchor (econ)
+%    (3) heseltine2024llm              -- LLM-as-annotator (label validation)
+%    (4) frei2002adenauer              -- Stunde-Null foil (Intro/Discussion)
+%    (5) kirchheimer1966transformation -- SPD class party -> Volkspartei (Sec. 4.4)
+% =====================================================================
+
+% (1) GerParCor 2022 -- official ACL Anthology entry.
+@inproceedings{abrami-etal-2022-german,
+  author    = {Abrami, Giuseppe and Bagci, Mevl{\"u}t and Hammerla, Leon and Mehler, Alexander},
+  title     = {{G}erman Parliamentary Corpus ({G}er{P}ar{C}or)},
+  editor    = {Calzolari, Nicoletta and B{\'e}chet, Fr{\'e}d{\'e}ric and Blache, Philippe and Choukri, Khalid and Cieri, Christopher and Declerck, Thierry and Goggi, Sara and Isahara, Hitoshi and Maegaard, Bente and Mariani, Joseph and Mazo, H{\'e}l{\`e}ne and Odijk, Jan and Piperidis, Stelios},
+  booktitle = {Proceedings of the Thirteenth Language Resources and Evaluation Conference},
+  year      = {2022},
+  address   = {Marseille, France},
+  publisher = {European Language Resources Association},
+  pages     = {1900--1906},
+  url       = {https://aclanthology.org/2022.lrec-1.202/}
+}
+
+% (2) Text-as-data methods anchor -- official Annual Reviews entry.
+@article{ash2023textalgorithms,
+  author  = {Ash, Elliott and Hansen, Stephen},
+  title   = {Text Algorithms in Economics},
+  journal = {Annual Review of Economics},
+  year    = {2023},
+  volume  = {15},
+  pages   = {659--688},
+  doi     = {10.1146/annurev-economics-082222-074352}
+}
+
+% (3) LLM-as-annotator -- official Sage entry. Author in "Last, First" form so
+%     BibTeX parses the compound surname "Clemm von Hohenberg".
+@article{heseltine2024llm,
+  author  = {Heseltine, Michael and Clemm von Hohenberg, Bernhard},
+  title   = {Large language models as a substitute for human experts in annotating political text},
+  journal = {Research \& Politics},
+  volume  = {11},
+  number  = {1},
+  pages   = {20531680241236239},
+  year    = {2024},
+  doi     = {10.1177/20531680241236239}
+}
+
+% (4) Stunde-Null foil. Golb is the translator (JSTOR's BibTeX miscodes him as a
+%     co-author); set as translator so the in-text cite stays "Frei 2002".
+@book{frei2002adenauer,
+  author     = {Frei, Norbert},
+  title      = {Adenauer's Germany and the {N}azi Past: The Politics of Amnesty and Integration},
+  translator = {Golb, Joel},
+  publisher  = {Columbia University Press},
+  address    = {New York},
+  year       = {2002},
+  note       = {Orig.\ German \emph{Vergangenheitspolitik}, C.~H. Beck, 1997},
+  url        = {https://www.jstor.org/stable/10.7312/frei11882}
+}
+
+% (5) SPD class party -> Volkspartei ("catch-all party") transformation (Sec. 4.4).
+%     Chapter entry (NOT JSTOR's whole-book record, which lists all 12
+%     contributors as authors). Backs the Volkspartei turn, not "Godesberg".
+@incollection{kirchheimer1966transformation,
+  author    = {Kirchheimer, Otto},
+  title     = {The Transformation of the {W}estern {E}uropean Party Systems},
+  booktitle = {Political Parties and Political Development},
+  editor    = {LaPalombara, Joseph and Weiner, Myron},
+  publisher = {Princeton University Press},
+  address   = {Princeton, NJ},
+  year      = {1966},
+  pages     = {177--200},
+  url       = {http://www.jstor.org/stable/j.ctt183prjd}
+}

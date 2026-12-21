@@ -1,0 +1,70 @@
+% =====================================================================
+%  A Tale of Two Republics
+%  Temporal extrapolation of German parliamentary speech topics,
+%  Weimar Reichstag (1919-1932) -> early Bonn Bundestag (1949-1969)
+%
+%  Erik Heyden | M12 Evaluation of Econometric Methods
+%  Supervisor: Mathias Buehler
+%
+%  Structure follows the Seminar Paper Guidelines (Track C, May 2026):
+%  10-15 pp.; sections Introduction / Data / Method / Results / Discussion;
+%  no separate literature review; one main table + 2-3 results figures.
+%  Build: pdflatex -> bibtex -> pdflatex x2
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float} % provides the [H] specifier for exact (non-floating) placement
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[section]{placeins} % keep floats within their section (no drift across \section)
+\usepackage[round]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% Breathing room between a (top) table caption and the table body: the
+% article-class default \belowcaptionskip is 0pt, which bunches them together.
+\setlength{\belowcaptionskip}{6pt}
+
+\title{\textbf{A Tale of Two Republics}\\[4pt]
+  \large Continuity of Agenda, Rupture of Language\\
+  in the German Parliament, 1919--1969}
+\author{Erik Heyden\\
+  \small M12 Evaluation of Econometric Methods\\
+  \small Supervisor: Mathias B\"uhler}
+\date{July 13, 2026}
+
+\begin{document}
+\maketitle
+
+% No abstract (per author decision; matches the literal §5 section list).
+
+\input{sections/01_introduction}
+\input{sections/02_data}
+\input{sections/03_method}
+\input{sections/04_results}
+\input{sections/05_discussion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+% The appendix heading is unnumbered (\section*), so the subsection counter must
+% carry the "A." prefix itself; floats get an "A" prefix (Table A1, Figure A1) so
+% the label signals appendix location. Body floats keep plain numbers.
+\renewcommand{\thesubsection}{A.\arabic{subsection}}
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+\input{sections/06_appendix}
+
+\end{document}

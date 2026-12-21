@@ -1,0 +1,43 @@
+\section{Discussion}
+\label{sec:discussion}
+
+This paper asked whether a classifier trained on the Weimar Reichstag can read the early Bundestag.
+It identifies the subject of Bonn debate reliably and the language of that debate poorly: the topics of parliamentary argument survive the rupture between the two republics, while the words that carry them do not.
+This asymmetry is the central finding, but should be interpreted with some caveats in mind.
+
+The first limit lies in the nature of the instrument.
+A TF-IDF classifier is by construction maximally sensitive to a text's tokens, so the finding that vocabulary drift breaks it is in part a function of the tool used rather than the speeches themselves.
+A model capable of incorporating context would likely transfer better.
+But this does not undo the result.
+The claim is not that postwar debate became unreadable; it is that the surface forms changed while the underlying concepts held, and a deliberately lexical model is the instrument that makes that gap visible and measurable.
+The failure is informative precisely because the tool is transparent.
+
+Two narrower caveats bound the claim further.
+First, the continuity I measure is partly a product of my design choices: the taxonomy was induced from both eras precisely so that its categories would fit both, so the persistence of the schema itself is no finding.
+The category mix does not move aggressively across twelve policy areas, but finer themes within them surely varied. Matters of inflation, for example, were far more prominent in the 1920s than in the 1960s.
+A taxonomy of fifty categories might tell a less tidy story; the persistence is of the agenda in a broad, more abstract sense.
+Second, what I have called vocabulary drift bundles several distinct changes: genuine lexical innovation, the renaming of institutions and entities such as the Reichswehr becoming the Bundeswehr, and cosmetic differences of orthography and OCR.
+I do not claim that postwar political language was reinvented, only that enough of it was expressed in new terms to materially impact prediction outcomes.
+
+It is worth being explicit about what kind of claims these are.
+Almost everything in the paper is descriptive.
+I measure how well models transfer, decompose where they fail, and check that the pattern is not an artifact of party turnover, geography, or label noise.
+None of this identifies a causal effect.
+The one exception is the difference-in-differences of Section~\ref{sec:results-robustness}, which nets the SPD's cross-era shift against the drift common to all other members: the party largely moved with the chamber, but a residual, party-specific realignment remains, concentrated in a relative retreat from labor and a turn toward government.
+Even that statement is identified only under the assumption that the SPD would have drifted like its peers absent party-specific change; the rest is measurement alone.
+
+Two extensions follow naturally.
+The first is methodological.
+If the concepts are stable and only the surface text representations move, the way to close the gap is to represent speeches by meaning rather than by tokens, through contextual embeddings paired with an explicit alignment of the two vocabularies.
+This trades the transparency of the lexical model for coverage, and it would need more compute and a labeled validation set in the target period, but it would test directly whether the residual gap is conceptual or merely lexical.
+The second extension is historical.
+The same design can be run across a transition with an institutional break but no temporal gap: the German \emph{Kaiserreich} of 1871 to 1918 and the Weimar Republic that followed it.
+That transition rewrote the constitution while keeping the Reichstag, its major parties, and much of its personnel, and it involved neither a dictatorship nor lost decades in between.
+Comparing its vocabulary drift to the Weimar-to-Bonn drift measured here would separate the drift intrinsic to any change of regime from the drift driven by the temporal gap and everything that happened in the interregnum.
+The relevant Reichstag protocols are digitized within the same corpus, so the comparison is feasible, and it would turn this exercise into a work of comparative history.
+
+Measuring historical continuity by a machine's confusion is a technical exercise, but what it registers is real.
+The politicians of the early Federal Republic argued about the same country in words their predecessors had never heard.
+The world, and indeed the body politic of the German nation, had changed enough to be beyond easy recognition.
+A classifier learned the shape of parliamentary debate in the Weimar Republic, stumbled over the words of the Bonn Republic, and yet still recognized what those words were about.
+In doing so it traced the line between what changed and what endured: continuity of agenda, rupture of language.

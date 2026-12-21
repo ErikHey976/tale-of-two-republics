@@ -1,0 +1,53 @@
+# Seminar project — Python dependencies
+# Pin exact versions for reproducibility (per project plan §Reproducibility).
+#
+# USE PYTHON 3.12. pandas 2.2.2 (pinned below) ships wheels only up to cp312 — none for
+# Python 3.13/3.14 — so pip cannot install it cleanly on newer interpreters. Every pinned
+# package here has a 3.12 wheel, so 3.12 is the clean, portable install. (The project was
+# developed on 3.14.5 with a source-built pandas; results are identical on 3.12 given the
+# fixed versions + seed 711.)
+#
+# Install with:  python -m pip install -r requirements.txt
+
+# --- Core data handling ---
+numpy==2.4.6
+pandas==2.2.2
+scipy==1.17.1
+
+# --- Plotting (Notebooks 12 and 14: robustness figure + all paper figures) ---
+matplotlib==3.11.0
+
+# --- Notebook execution (run_all.py drives the pipeline via `jupyter nbconvert`) ---
+nbconvert==7.17.1
+nbclient==0.11.0
+ipykernel==6.29.4
+jupyter-core==5.9.1
+
+# --- Progress bars ---
+tqdm==4.66.4
+
+# --- Notebook 03 (preprocessing): lemmatization + TF-IDF ---
+spacy==3.8.13
+scikit-learn==1.9.0
+joblib==1.5.3
+
+# --- Notebook 08 (in-period XGBoost): 2nd supervised model (Block 2) ---
+# Prebuilt wheel (no build step) — installs+runs cleanly, unlike gensim.
+# Accepts sparse CSR multiclass directly. NB: trees are slow on the 92K-feature TF-IDF; the
+# notebook uses a deliberately cheap config (low colsample_bytree, max_bin=64) — see Notes/08.
+xgboost==3.2.0
+
+# spaCy German model (de_core_news_md). NOT on PyPI and NOT pulled by `pip install
+# spacy` — it must be installed explicitly. The release-wheel URL below pins it
+# reproducibly; alternatively run `python -m spacy download de_core_news_md`.
+https://github.com/explosion/spacy-models/releases/download/de_core_news_md-3.8.0/de_core_news_md-3.8.0-py3-none-any.whl
+
+# --- Notebook 10 (hand-validation): formatted Excel labeling sheet ---
+# Writes/reads the .xlsx worksheet (category dropdown via data-validation, wrapped text, rubric tab).
+openpyxl==3.1.5
+
+# --- Notebooks 04-05 (taxonomy induction + Gemini labeling) ---
+# Needs GEMINI_API_KEY, loaded at runtime from a gitignored .env file (python-dotenv) or
+# an interactive getpass prompt — no kernel restart.
+google-genai==2.8.0
+python-dotenv==1.2.2

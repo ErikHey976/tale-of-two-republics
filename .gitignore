@@ -1,0 +1,103 @@
+# macOS metadata junk
+__MACOSX/
+.DS_Store
+._*
+
+# Seminar course material (lecturer's teaching examples, syllabus, guidelines, feedback):
+# kept locally, not for redistribution
+Teaching_Examples/
+Project Plan/
+Presentations/**/Presentation_*_Feedback.txt
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# LaTeX build artifacts (the .tex sources + compiled .pdf are tracked; intermediates are not)
+*.aux
+*.log
+*.nav
+*.snm
+*.toc
+*.out
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# IDE
+.vscode/
+*.code-workspace
+
+# Claude Code local settings
+.claude/
+
+# Secrets (Gemini API key, loaded at runtime by 04_taxonomy.ipynb / 05_label.ipynb)
+.env
+
+# Data/ — organised by stage (see Notes). Large/regenerable artifacts are ignored;
+# the small reference PDF and the frozen taxonomy codebook are tracked.
+
+# source/ — immutable inputs (the reference PDF stays tracked)
+Data/source/*.tar
+Data/source/GerParCor_Reloaded/
+
+# Stage 1a — extracted session text + index (large; reproducible via 01_acquire)
+Data/raw_text/
+
+# Stages 1b–2 — per-speech tables + feature matrices (large; reproducible)
+Data/speeches/
+Data/features/
+
+# Stage 3 — induction sample (regenerable; contains speech text).
+# Data/taxonomy/taxonomy_codebook.json is NOT ignored — it is the committed rubric.
+Data/taxonomy/taxonomy_induction_samples.csv
+
+# Stage 4 — model predictions (regenerable for free from labels + features)
+Data/predictions/
+# Data/labels/ is TRACKED (no ignore rule): the Gemini reference labels are small
+# (~6 MB; codes + metadata, no speech text) and only "reproducible" by re-paying the API
+# against a model that may be deprecated -- like the tracked Wikidata snapshots and the
+# hand-validation labels, they are committed so the repo reproduces without API access.
+# Data/eval/ is ignored EXCEPT the hand-validation labels — those are human-entered and the one
+# non-regenerable artifact in the pipeline, so they are version-controlled (text-free: keys + code).
+Data/eval/*
+!Data/eval/handval_labels.csv
+
+# Fitted/downloaded model artifacts (large; reproducible via 03_preprocess.ipynb onward)
+Models/
+
+# external/ — small frozen snapshots of EXTERNAL reference data (Wikidata Weimar deputies,
+# de.wp Wahlkreis lists) used by NB12/NB13. TRACKED on purpose (no ignore rule): no speech text,
+# small, and NOT deterministically regenerable (live web sources drift / can break), so committing
+# them preserves reproducibility — the analog of the tracked taxonomy codebook.
+# NB13/NB12 reports live under Data/eval/* and stay ignored (regenerable):
+#   party_shift_report.txt, geographic_report.txt, paper_numbers.md
+
+# Figures/ — paper output figures (small PNGs from NB12/NB14). TRACKED on purpose (no ignore rule)
+# so the repo carries the paper's plots without a re-run; they are small, unlike the ignored
+# Large/regenerable data artifacts above.
+
+# Transient notebook-authoring helper scripts (generated, then removed; never meant to be committed)
+_build_*.py
+_patch_*.py
+
+# Reference PDFs (copyrighted source papers/books) — keep local, never push.
+# Paper/references.bib (at the Paper/ level) is tracked; only this PDF folder is ignored.
+Paper/references/

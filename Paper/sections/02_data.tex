@@ -1,0 +1,42 @@
+\section{Data}
+\label{sec:data}
+
+The GerParCor dataset \citep{abrami-etal-2022-german} provides transcripts for historical German-language parliamentary debate.
+From it, I extract plenary protocols for the Weimar Reichstag from 1919--1932 and the early West German Bundestag from 1949--1969, ending just before the inauguration of the Brandt government.
+After parsing session protocols for speeches, I drop chair turns and speeches containing fewer than 100 words as well as exact duplicates. 
+This parsing and filtering process yields 22{,}033 speeches from the Weimar Republic and 42{,}450 speeches from the early Federal Republic, whose parliament convened in the provisional capital of Bonn.
+In total, these 64{,}483 speeches are the units of analysis.
+
+Since there is no ``ground truth'' regarding the classification of speeches into broader categories, I induce a twelve-category taxonomy with Google's Gemini 2.5 Pro large language model (LLM).
+Gemini uses a sample of speeches from both periods to find roughly ten abstract, era-neutral categories, for example ``Military \& Defense'' not ``Reichswehr''.
+The final twelve categories result from a synthesis of five taxonomy induction runs on five different samples, which I then adjust by hand.
+One consequence of this design deserves emphasis: because the taxonomy is induced from samples of both eras and is deliberately era-neutral, continuity of the category \emph{schema} is built in by construction.
+What is not built in, and what the rest of the paper measures, is whether a model trained only on Weimar text can still recognize those categories in Bonn-era speech.
+The twelve categories are Government \& Constitution (\texttt{GOV}), Fiscal \& Monetary Policy (\texttt{FIS}), Economic Policy \& Trade (\texttt{ECO}), Agriculture \& Food (\texttt{AGR}), Infrastructure \& Transport (\texttt{INF}), Labor \& Social Policy (\texttt{LAB}), International Relations \& Treaties (\texttt{INT}), Military \& Defense (\texttt{MIL}), Internal Security \& Public Order (\texttt{SEC}), Justice \& Legal System (\texttt{JUS}), Education \& Culture (\texttt{EDU}), and Other (\texttt{OTH}). The full codebook appears in Appendix~\ref{app:codebook}.
+Figure~\ref{fig:topic_evolution} plots each category's share of speeches by year. Labor and social policy, fiscal policy, and government are the largest domains in both eras. The residual Other category collects procedural turns, personal statements, and speeches that fit no single policy domain; it stays small, at 8.2\% of Weimar and 4.6\% of Bonn-era speeches.
+
+With the taxonomy fixed, I turn to another LLM, Google's Gemini 2.5 Flash-Lite, to label every speech in the corpus.
+By setting the parameter \emph{temperature} to zero, I compel deterministic behavior from the LLM: 
+prompting Gemini twice with identical instructions and the same speech yields the same label.
+Furthermore, I truncate speeches to their first 500 words to manage cost, and constrain Gemini's output to the twelve category names through its response schema, so every call returns exactly one valid label.
+The truncation binds for roughly half of Weimar and 40\% of Bonn-era speeches, while the classifiers of Section~\ref{sec:method} see the full text, so label and features are measured on slightly different windows of the same speech; since a speech's primary subject is typically set in its opening, I treat this mismatch as negligible.
+The full labeling prompt, including its boundary rules, is in Appendix~\ref{app:prompt}.
+
+I validate the labels in two ways: by their reproducibility, and by their agreement with a human coder.
+Re-labeling a sample of 96 Weimar speeches at temperature 0.7 reproduces the original (temperature 0) labels with a Cohen's $\kappa$ (a chance-corrected agreement statistic) of about 0.94.
+Similarly, on a subset of 156 Bonn-era speeches that I labeled by hand, blind to Gemini's categories, Gemini's labels agree with mine at $\kappa = 0.74$.
+Because the categorization inevitably involves edge cases and some members of parliament used their time on the floor to address more than a single item, perfect agreement between labelers is unrealistic.
+Nevertheless, the validation runs support the notion that label noise is a fairly limited issue and observed drops in predictive power largely reflect genuine model degradation.
+
+Using LLMs as annotators is a recent but established approach: classifiers trained on LLM-coded and on hand-coded political text, including German-language text, yield approximately identical downstream results \citep{heseltine2024llm}.
+
+% --- Descriptive figure (the one allowed in Data) --------------------
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{topic_evolution_gemini}
+  \caption{Topic shares by year in both eras under the Gemini reference labels.
+    Every topic is debated in both eras; individual shares trend, but the broad
+    structure persists across the 1933--1949 rupture. Panels have independent
+    vertical scales.}
+  \label{fig:topic_evolution}
+\end{figure}

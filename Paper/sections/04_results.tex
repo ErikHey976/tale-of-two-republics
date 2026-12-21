@@ -1,0 +1,165 @@
+\section{Results}
+\label{sec:results}
+
+Table~\ref{tab:scoreboard} is the scoreboard. 
+On held-out Weimar speeches, the supervised models reproduce the Gemini labels best (macro-F1 0.66 for logistic regression, 0.68 for XGBoost), substantially better than the unsupervised topic models (0.44 for NMF, 0.39 for K-Means).
+Every method does worse on the Bonn-era corpus. 
+The supervised models fall to about 0.50, roughly a quarter below their in-period score; K-Means collapses to 0.19, while NMF degrades least, with a gap of only 0.08. 
+The rest of this section explores which method travels best, and why the macro-F1 drop happens at all.
+
+\begin{table}[H]
+  \centering
+  \caption{In-period vs. out-of-period performance (macro-F1). Each model is
+    fit once on 80\% of Weimar and scored on the held-out 20\% Weimar set
+    (\emph{in-period}) and on all FRG speeches (\emph{FRG}); the \emph{gap} is
+    the difference, computed before rounding. Gemini is the reference labeling
+    itself and scores 1 by construction, so it is shown without numbers.}
+  \label{tab:scoreboard}
+  \begin{tabular}{lccc}
+    \toprule
+    Method & In-period & FRG & Gap \\
+    \midrule
+    Gemini (reference)        & ---           & ---           & ---            \\
+    Logit (supervised)      & 0.660         & 0.500 & 0.161         \\
+    XGBoost (supervised)    & 0.679         & 0.499         & 0.180          \\
+    NMF $K{=}30$ (unsupervised)   & 0.436         & 0.361         & 0.075 \\
+    K-Means $K{=}30$ (unsupervised)& 0.389         & 0.190         & 0.199          \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{In-period fit}
+\label{sec:results-inperiod}
+
+In the Weimar era, results are close for both supervised methods, with a macro-F1 of 0.660 for logit and 0.679 for XGBoost.
+Predicting Gemini categories is robust across model families.
+The fact that XGBoost barely outperforms logit suggests few relevant interactions between features beyond the bigrams already included in the feature set.
+
+Top logit features per category are clean and historically sensible: Fiscal \& Monetary Policy loads on \emph{steuer} (tax) and \emph{finanz}; Military \& Defense on \emph{marine} and \emph{wehrmacht} (armed forces); Government \& Constitution on \emph{verfassung} (constitution) and \emph{reichspräsident} (Reich president); and Internal Security on \emph{polizei}, \emph{putsch}, and \emph{mord} (murder). Table~\ref{tab:lr-features} lists the top features for all twelve categories.
+While some categories are semantically distinct and lend themselves to linear prediction (Agriculture \& Food and Education \& Culture reach per-class F1 of 0.77 and 0.75 on narrow, stable vocabulary), others are more diffuse.
+Internal Security \& Public Order (\texttt{SEC}), the weakest class at F1 0.51, is a Gemini category that no topic model recovers.
+Its weakness is one of precision rather than recall (0.40 vs.\ 0.71): the logit finds most true \texttt{SEC} speeches but over-assigns the label, pulling in adjacent \texttt{GOV}, \texttt{JUS}, and \texttt{MIL} speeches whose vocabulary overlaps.
+That diffuseness carries over to the Bonn era.
+The in-period confusion matrix (Figure~\ref{fig:lr_confusion}) localizes this leakage.
+
+\subsection{The extrapolation gap}
+\label{sec:results-gap}
+
+Table~\ref{tab:scoreboard} shows that the supervised methods lose about a quarter of their macro-F1 from Weimar to the Bonn era.
+There is a real trade-off between accuracy and robustness to out-of-period data:
+logit and XGBoost perform better than the topic models on Weimar speeches, but degrade more on Bonn-era speeches.
+
+NMF, on the other hand, exhibits the smallest macro-F1 gap between periods (0.075), yet it underperforms the supervised methods in both eras.
+Of course, a model with worse accuracy in-period has less room to degrade, meaning NMF's apparent temporal robustness is partially explained by a floor effect.
+Nevertheless, the supervised models' reliance on individual features makes them more dependent on tokens not being era-specific, while NMF's topic vectors appear less sensitive to vocabulary turnover.
+
+XGBoost's small in-period edge over logit (0.679 vs. 0.660) vanishes on the Bonn-era corpus (0.499 vs. 0.500); its gap is in fact larger (0.180 vs. 0.161).
+Model capacity is not the same as extrapolation ability. XGBoost's extra flexibility captures a little more of the Weimar signal, but it overfits era-specific vocabulary, so its in-period edge does not survive into the Bonn era.
+
+K-Means performs the worst in both periods. 
+While its macro-F1 only slightly underperforms NMF in the Weimar era (0.389 vs. 0.436), K-Means collapses in the Bonn era (gap of 0.199 vs. 0.075).
+K-Means assigns every speech to its single nearest Weimar cluster. As the vocabulary drifts, most Bonn-era speeches fall into a handful of generic clusters, and K-Means steers 44\% of them to the catch-all \texttt{OTH}. The comparison with NMF reveals the extrapolation advantage of a soft topic mixture over K-Means's hard assignment.
+
+\subsection{Decomposing the gap}
+\label{sec:results-decomp}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{gap_decomposition}
+  \caption{Decomposition of the accuracy gap into within-category vocabulary
+    drift and category-mix shift. A negative mix shift hangs below zero and
+    means the FRG category mix is, if anything, easier than Weimar's; diamonds
+    mark the net gap. Drift accounts for 88--104\% of the gap across all four
+    methods.}
+  \label{fig:gap_decomposition}
+\end{figure}
+
+Section~\ref{sec:results-gap} showed that every method, supervised or unsupervised, linear or non-linear, hard topic assignment or soft topic assignment, performs worse out-of-period than within.
+What explains this phenomenon?
+I decompose the gap into two separate types of drift:
+vocabulary drift, the change in terms used in the Federal Republic vs. the Weimar Republic, and category-mix shift, the change in prevalence of Gemini categories in one era vs. another.
+If harder-to-predict categories like Internal Security (\texttt{SEC}) were more common out-of-period, this could degrade method performance, as could the loss of important signal words, for example because of institution renaming post-war.
+Each method's accuracy equals its per-category recall averaged with weights equal to how common each category is in the era. From this I build a counterfactual accuracy, the score a model would reach if it kept its Weimar per-category recall but met the Bonn category mix. The mix-shift term is the in-period accuracy minus this counterfactual, and the vocabulary-drift term is the counterfactual minus the actual Bonn accuracy. I decompose accuracy rather than macro-F1 for a simple reason. Accuracy is an average over speeches, so it separates cleanly into a category-mix part and a within-category part. Macro-F1 averages a nonlinear ratio across classes and does not split this way.
+
+Figure~\ref{fig:gap_decomposition} shows the results of the accuracy gap decomposition.
+Across all four methods, vocabulary drift dominates the temporal drop in accuracy, making up between 88\% and 104\% of the gap.
+In the case of logit and NMF, the category-mix shift is even slightly negative as the category mix is easier out-of-period than within.
+Vocabulary drift is the clear and overwhelming driver of poorer predictions for early Bonn Republic political debate.
+
+Military \& Defense (\texttt{MIL}) is emblematic of this issue. 
+While speeches concerning matters of defense make up 5.1\% of the corpus in the Federal Republic according to Gemini, logit for instance only assigns 1.8\% of Bonn speeches to it.
+The reason is vocabulary, not concept. Logit's Weimar defense features are institution names the postwar republic retired, among them \emph{wehrmacht}, \emph{marine}, and \emph{reichswehrminister}, which are rare or absent in Bonn, while the terms that define postwar defense debate, above all \emph{Bundeswehr} and \emph{NATO}, never entered the Weimar TF-IDF and carry no weight for any category. The topic persists under a name the model has never seen.
+Meanwhile the catch-all \texttt{OTH} balloons from a true 4.6\% to over a fifth of Bonn speeches for the supervised models, absorbing text the model cannot place.
+This dynamic is what Figure~\ref{fig:frg_shares} shows by displaying Bonn-era prediction errors stratified by category.
+The pattern is general across methods: the largest absolute error is Labor \& Social Policy (\texttt{LAB}), whose predicted share falls 7.3 points below the truth, though Military is the sharper case in relative terms, at roughly a third of its true share, and the errors widen from the supervised models through NMF to K-Means.
+Taken together, the decomposition and the share errors tell one story: the Federal Republic debates the same domains as the Reichstag but in a renewed vocabulary that a Weimar-trained model cannot read, so nearly the entire accuracy gap is linguistic rather than thematic.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{frg_shares_pred_vs_true}
+  \caption{FRG share prediction error by method: predicted minus true (Gemini)
+    category share, in percentage points. Every method over-predicts the catch-all
+    \texttt{OTH}, where unrecognized FRG vocabulary is routed, and under-predicts
+    real categories, above all Labor (\texttt{LAB}) and Military (\texttt{MIL});
+    K-Means is the extreme case.}
+  \label{fig:frg_shares}
+\end{figure}
+
+\subsection{Robustness}
+\label{sec:results-robustness}
+
+The time-frame between the fall of one republic and the creation of another spans 16 years.
+Because of its length, and the tumultuous nature of the Third Reich and post-war occupation, I consider whether the results may be tainted by confounds.
+Most obviously, the members of parliament that populated the Weimar Reichstag differed substantially from those that represented their constituents in the West German Bundestag.
+The nation-state that re-established itself on the territories occupied by the Western allies in 1949 encompassed only a fraction of the post-Versailles Reich.
+What if Weimar-specific regional interests, like the business of the East Elbian Junkers, have no equivalent in Bonn, thus driving model degradation?
+Another consideration: The fall of the Weimar Republic wreaked havoc on the German party system.
+Most political parties from the Weimar tableau do not feature at all in post-war West German politics, or quickly descend into obscurity or illegality.  
+Only one party, the Social Democrats (SPD), has members giving speeches in every year of the dataset.
+Therefore, the SPD represents the best control for the possibility of shifts in the party system leading to prediction breakdown out-of-period.
+
+To investigate potential geographic confounds, I split Weimar MPs into West and East.
+A speech from an MP representing a district that would later lie approximately within the borders of the Federal Republic counts as ``West'' for the purposes of this exercise, every other speech as ``East''.
+I exclude speeches from MPs representing Berlin as well as those elected to parliament via electoral lists.
+The East/West split after filtering divides the Weimar corpus into two comparably sized partitions I then evaluate alongside a geographically random, similar-sized partition.
+Judged via out-of-period macro-F1 as before, logit trained on West Weimar scores 0.436, on East Weimar 0.420, and on the geographically random sample 0.446.
+All three fall below the 0.507 the same model reaches when trained on the full Weimar corpus,\footnote{The full-corpus baseline trains on all 22{,}033 Weimar speeches; the 0.500 in Table~\ref{tab:scoreboard} trains on the 80\% split that reserves a Weimar test set. That small gap is itself the training-size effect.} so the advantage of a larger training sample dominates any geographic effect.
+Additionally, West barely outperforms East and even sits slightly below the random partition; the three matched-size scores span just 0.026 macro-F1, and I read their ordering as noise rather than ranking.
+Territory is not a driver of method degradation in the Bonn period.
+The reason for this likely lies in the realities of the Reichstag's agenda:
+debate was dominated by topics concerning the country as a whole; rarely did regional grievances hold the lower house's attention for long.
+
+In the matter of party effects, I first compare the SPD's cross-era shift with that of the chamber as a whole.
+Total variation distance (TVD) measures how far two category-share distributions sit apart, as half the sum of the absolute share differences across categories, running from 0 for identical profiles to 1 for disjoint ones. The SPD's Weimar-to-Bonn TVD is 0.129, almost exactly the 0.137 shift of the chamber as a whole. Because the one party that speaks in both eras moves about as much as the full parliament, the cross-era change is not mainly an artifact of party turnover.
+Furthermore, I investigate the SPD's shift in priorities via a difference-in-differences (DiD).
+Subtracting, category by category, the drift common to all other MPs isolates the SPD's own movement, under the identifying assumption that, absent party-specific change, the SPD would have drifted with the chamber.
+To a large extent it did: its per-category shifts correlate at 0.70 with those of all other MPs pooled.
+What survives the subtraction is nonetheless a distinct party-specific signal, a residual TVD of 0.087.
+(Because the common and party-specific components partly offset, the two are not shares of the raw 0.129; the residual is a separate distance.)
+This differenced quantity is the closest the paper comes to an identified, rather than purely descriptive, comparison.
+The residual concentrates in a \emph{relative} retreat from Labor \& Social Policy (\texttt{LAB}, $-0.05$), where the chamber's labor talk surged in Bonn while the SPD's share stayed flat, costing the party relative ownership of its founding issue, and in a move toward Government \& Constitution (\texttt{GOV}, $+0.04$), a turn that is historically plausible; the full per-category decomposition appears in Table~\ref{tab:spd-did}.
+After the war, the Social Democrats went through the process of transformation from a working class Socialist party into a \emph{Volkspartei} (People's party) \citep{kirchheimer1966transformation}.
+This political metamorphosis, codified in the Godesberg Program (1959), is reflected in the results of the DiD.
+
+Neither geography nor party composition accounts for the extrapolation gap.
+Restricting the training data to the territory that became the Federal Republic does not improve out-of-period accuracy, and holding the party fixed does not shrink the cross-era shift.
+The part of the SPD's realignment that is genuinely party-specific reflects the Godesberg turn, a change in what the party discussed, not in who counted as an MP.
+The Weimar-to-Bonn gap is temporal: it is driven by when speeches were made, not by where their speakers came from or which party they sat with.
+
+\subsection{Error analysis}
+\label{sec:results-error}
+
+As established, model failure is overwhelmingly lexical, not thematic.
+In-period, Internal Security \& Public Order (\texttt{SEC}) is the weakest category (per-class F1 0.51).
+Its vocabulary overlaps adjacent domains (\texttt{GOV}, \texttt{JUS}, \texttt{MIL}), so the model cannot separate it on words alone.
+Out-of-period, the catch-all Other (\texttt{OTH}) balloons from 4.6\% of speeches to over a fifth, absorbing Bonn debate whose terms never entered the Weimar vocabulary.
+
+The failure has a concrete face.
+Of the 2{,}145 FRG speeches Gemini assigns to Military \& Defense, the logit routes 609, or 28\%, to \texttt{OTH}, and more than a third of those misrouted speeches contain the word \emph{Bundeswehr} itself.
+The debate of 9 May 1956 on transferring border-guard officers into the newly founded army is typical: speech after speech turns on a token that cannot exist in a vocabulary frozen in 1932, so the model, finding nothing to hold on to, defaults to the residual class.
+Appendix Table~\ref{tab:perclass-lr} shows the same failure in numbers: \texttt{MIL} precision \emph{survives} the transition (0.59 to 0.76) while recall collapses (0.77 to 0.27), so what the model still calls defense is usually right, it simply misses most of it; \texttt{OTH} shows the mirror image, recall intact but precision falling from 0.48 to 0.16.
+
+These are two sides of the same coin.
+A classifier that reads only tokens fails wherever a domain's words are not distinctive, whether because they overlap neighbors (\texttt{SEC}) or postdate training (the Bonn defense vocabulary swept into \texttt{OTH}).
+The failures emerge not because of new subjects but because old subjects appear in new terminology.
+Where the Weimar-trained model fails on Bonn text, then, it fails on language, not agenda.

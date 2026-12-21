@@ -1,0 +1,499 @@
+% Second Presentation — Track C (20 min). FIRST DRAFT.
+% Compile: pdflatex second_presentation.tex  (run twice for the slide counter)
+% Design rules from the lecturer's P1 feedback: start with MOTIVATION (not a
+% roadmap); ONE line per bullet; page numbers; legible numbers/definitions.
+% Audience already saw P1 -> compress setup, no duplication.
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,fit,decorations.pathreplacing,calc}
+% manual tikzmark (the tikzmark library is not installed): drop a named, zero-size node
+\newcommand{\tikzmark}[1]{\tikz[overlay,remember picture,baseline=-0.5ex]\node[inner sep=0pt] (#1){};}
+
+\graphicspath{{figures/}}
+
+% self-contained strikethrough (no ulem dependency): grey text with a rule through it
+\newlength{\dropw}
+\newcommand{\dropped}[1]{{\color{gray}\settowidth{\dropw}{#1}\rlap{#1}\rule[0.5ex]{\dropw}{0.4pt}}}
+
+% ---------------------------------------------------------------- clean theme
+\usetheme{default}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\useinnertheme{rectangles}
+
+\definecolor{weimar}{HTML}{8C2D04}
+\definecolor{frg}{HTML}{1F6F8B}
+\definecolor{ink}{HTML}{222222}
+\definecolor{accent}{HTML}{B30000}
+\definecolor{shared}{HTML}{1B7837}
+\definecolor{vanish}{HTML}{999999}
+
+\setbeamercolor{frametitle}{fg=frg,bg=white}
+\setbeamercolor{title}{fg=frg}
+\setbeamercolor{structure}{fg=frg}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \vskip6pt\insertframetitle\par
+  \vskip1.5pt{\color{frg}\hrule height 1pt}\vskip2pt}
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{\begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=2ex,rightskip=1.2em]{}%
+    \hfill{\footnotesize\color{gray}\insertframenumber/\inserttotalframenumber}%
+  \end{beamercolorbox}}}
+\setbeamertemplate{itemize items}[circle]
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{frg}\bfseries,
+  commentstyle=\color{weimar}\itshape,
+  numbers=none, frame=single, rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!6},
+  showstringspaces=false, breaklines=true, columns=fullflexible,
+}
+
+% --- helper macros for the worked example -----------------------------------
+\newcommand{\sh}[1]{\textcolor{shared}{\textbf{#1}}}   % word that travels
+\newcommand{\old}[1]{\textcolor{weimar}{#1}}            % era-A-only word
+\newcommand{\new}[1]{\textcolor{frg}{#1}}               % era-B-only word
+
+\newlength{\inflabelw}   % width of the longer toy speech, for aligning the "-> INF" labels
+
+% ----------------------------------------------------------------- title meta
+\title{\textbf{A Tale of Two Republics}}
+\subtitle{Topic extrapolation across Germany's deepest political rupture, 1919--1969}
+\author{Erik Heyden}
+\institute{M12 Evaluation of Econometric Methods \quad\textbar\quad Supervisor: Mathias Bühler}
+\date{Second Presentation --- 30 June 2026}
+
+\begin{document}
+
+% ============================================================ 1. title
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% ============================================================ 2. MOTIVATION (start here, not a roadmap)
+\begin{frame}{The Question}
+  \vskip4pt
+  Can a model trained on the \textbf{\color{weimar}Weimar Republic}
+  understand the \textbf{\color{frg}Bonn Republic}?
+  \vskip12pt
+  \begin{itemize}\setlength\itemsep{9pt}
+    \item Between them lie dictatorship, total war, occupation
+    \item Popular notion: \textit{Stunde Null}, 1945 is a radical break with the past
+    \item So the naïve expectation is that the \textbf{model collapses}
+  \end{itemize}
+\end{frame}
+
+% ============================================================ 3. why care
+\begin{frame}{So What?}
+  \vfill
+  \begin{block}{{\color{frg}\textbf{1.\ Cost-efficiency}}}
+    Can a cheap model trained once label a new era for free?
+  \end{block}
+  \vskip10pt
+  \begin{block}{{\color{frg}\textbf{2.\ Historical insight}}}
+    In terms of political language, was the early FRG really a fresh start?
+  \end{block}
+  \vfill
+\end{frame}
+
+% ============================================================ 4. one-slide recap (no duplication)
+\begin{frame}{The Setup, in One Slide}
+  \vfill
+  \begin{center}
+    \includegraphics[width=\textwidth]{fig1_timeline}
+  \end{center}
+  \vfill
+\end{frame}
+
+% ============================================================ 6. WALKTHROUGH intro: two speeches
+\begin{frame}{A Worked Example}
+  \vskip2pt
+  Two hypothetical speeches about railways, one from each era:
+  \vskip16pt
+  \begin{block}{{\color{weimar}Speech A (Weimar Republic)}}
+    ``The {\color{weimar}\textbf{Imperial}} Railway raised freight charges on coal.''
+  \end{block}
+  \vskip8pt
+  \begin{block}{{\color{frg}Speech B (Federal Republic)}}
+    ``The {\color{frg}\textbf{Federal}} Railway raised freight charges on oil.''
+  \end{block}
+\end{frame}
+
+% ============================================================ 6. step 1: Gemini labeling
+\begin{frame}{Step 1: Label Speeches With Gemini}
+  \settowidth{\inflabelw}{``The \textbf{Imperial} Railway raised freight charges on coal.''}
+  \vskip2pt
+  \emph{Gemini 2.5 Flash-Lite} reads each speech and assigns exactly one category $Y$:
+  \vskip16pt
+  \begin{block}{{\color{weimar}Speech A (Weimar Republic)}}
+    \makebox[\inflabelw][l]{``The {\color{weimar}\textbf{Imperial}} Railway raised freight charges on coal.''}\quad$\rightarrow Y_A = \mathbf{INF}$
+  \end{block}
+  \vskip8pt
+  \begin{block}{{\color{frg}Speech B (Federal Republic)}}
+    \makebox[\inflabelw][l]{``The {\color{frg}\textbf{Federal}} Railway raised freight charges on oil.''}\quad$\rightarrow Y_B = \mathbf{INF}$
+  \end{block}
+\end{frame}
+
+% ============================================================ 6b. agenda continuity (real Gemini topic mix)
+\begin{frame}{The Agenda Across the Rupture}
+  \begin{center}
+    \includegraphics[width=\linewidth]{fig2_catshares}
+  \end{center}
+  \vskip-2pt
+  {\small\centering Each of the 12 topics is debated in \emph{both} eras; only their proportions shift.\par}
+\end{frame}
+
+% ============================================================ 7. step 2: lemmatize + freeze vocab
+\begin{frame}{Step 2: Lemmatize \& Freeze the Vocabulary on Weimar}
+  \vskip2pt
+  After stopword removal and lemmatisation (unigrams and bigrams):
+  \vskip10pt
+  \begin{block}{{\color{weimar}Speech A (Weimar Republic)}}
+    ``The {\color{weimar}\textbf{Imperial}} Railway raised freight charges on coal.''\\[4pt]
+    {\small\texttt{\old{imperial}, railway, \old{imperial railway}, raise, freight, charge, coal}}
+  \end{block}
+  \vskip6pt
+  \begin{block}{{\color{frg}Speech B (Federal Republic)}}
+    ``The {\color{frg}\textbf{Federal}} Railway raised freight charges on oil.''\\[4pt]
+    {\small\texttt{\dropped{federal}, railway, \dropped{federal railway}, raise, freight, charge, oil}}
+  \end{block}
+\end{frame}
+
+% ============================================================ step 3: mock TF-IDF vectorization
+\begin{frame}{Step 3: TF--IDF Vectorization}
+  \vskip2pt
+  Each speech becomes a row; the frozen Weimar vocabulary forms the columns:
+  \begin{center}
+    \includegraphics[width=\linewidth]{tfidf_mock}
+  \end{center}
+  \vskip-6pt
+  {\small\centering Darker = higher weight (rarer term); blank = 0.\par}
+\end{frame}
+
+% ============================================================ step 4a: train the LR (supervised)
+\begin{frame}{Step 4: Train an L1 Logistic Regression on Weimar}
+  \vskip4pt
+  \emph{Supervised} --- the model sees Speech A's vector and its label $Y_A=\mathbf{INF}$.
+  \vskip8pt
+  \begin{itemize}\setlength\itemsep{7pt}
+    \item It learns one \textbf{weight} $\beta_t$ per vocabulary feature, for each category
+    \item Features tied to INF get \textbf{positive} weight; most of the rest are exactly zero
+    \item Here \texttt{railway}, \texttt{freight}, \texttt{imperial railway} earn strong INF weight
+  \end{itemize}
+\end{frame}
+
+% ============================================================ step 4b: the LR formula (lecturer's ask)
+\begin{frame}{Step 4, cont.: A Penalized Regression, Like LASSO}
+  \vskip6pt
+  {\small
+  \begin{align*}
+    \textbf{OLS:}\quad & \hat\beta = \operatorname*{arg\,min}_{\beta}\;
+        \textstyle\sum_i \,(y_i - \mathbf{x}_i'\beta)^2 \\[2pt]
+    \textbf{LASSO:}\quad & \hat\beta = \operatorname*{arg\,min}_{\beta}\;
+        \textstyle\sum_i \,(y_i - \mathbf{x}_i'\beta)^2 \;+\; \lambda\textstyle\sum_j |\beta_j| \\[2pt]
+    \textbf{L1-logit (ours):}\quad & \hat\beta = \operatorname*{arg\,min}_{\beta}\;
+        \underbrace{-\textstyle\sum_i \log P(y_i\mid\mathbf{x}_i)}_{\text{log-loss (deviance)}}
+        \;+\; \lambda\textstyle\sum_j |\beta_j|
+  \end{align*}}
+  with the category probabilities given by the \textbf{softmax}:
+  \[ P(c\mid\mathbf{x}) \;=\; \frac{e^{\,\mathbf{x}'\beta_c}}{\sum_k e^{\,\mathbf{x}'\beta_k}},
+     \qquad \hat{Y} \;=\; \operatorname*{arg\,max}_{c}\; P(c\mid\mathbf{x}) \]
+  \vskip-2pt
+  {\small\centering\color{gray}$\mathbf{x}$ = the speech's TF--IDF vector; \quad $c$ = one of the 12 categories.\par}
+\end{frame}
+
+% ============================================================ step 5: predict B out-of-sample
+\begin{frame}{Step 5: Predict FRG Speech Categories}
+  \vskip2pt
+  \begin{block}{{\color{frg}Speech B (Federal Republic)}}
+    ``The {\color{frg}\textbf{Federal}} Railway raised freight charges on oil.''\\[4pt]
+    {\small\texttt{\dropped{federal}, railway, \dropped{federal railway}, raise, freight, charge, oil}}
+  \end{block}
+  \vskip8pt
+  \begin{itemize}\setlength\itemsep{6pt}
+    \item Predict Speech B (not in training set) via trained weights
+    \item Surviving features \texttt{railway}, \texttt{freight} carry \textbf{positive} INF weight
+    \item INF wins the softmax: $\hat{Y}_B=\mathbf{INF}=Y_B$
+  \end{itemize}
+  \vskip8pt
+  {\color{accent} If \emph{every} signature word were renamed, the topic would crater.\par}
+\end{frame}
+
+% ============================================================ 10. the bridge: Reichswehr->Bundeswehr
+\begin{frame}{That Last Case Is Real: \textit{Reichswehr} $\rightarrow$ \textit{Bundeswehr}}
+  \vskip4pt
+  {\centering Military (MIL) share of speeches by period: Gemini vs.\ Logistic Regression\par}
+  \vskip8pt
+  {\centering\renewcommand{\arraystretch}{1.3}\small
+  \begin{tabular}{l c c}
+    \toprule
+    \textbf{Political Era} & \textbf{Gemini MIL share} & \textbf{Logit MIL share} \\
+    \midrule
+    {\color{weimar}Weimar} (in-period)     & 2.8\% & 3.6\% \\
+    {\color{frg}FRG} (out-of-period)        & 5.1\% & {\color{accent}\textbf{1.8\%}} \\
+    \bottomrule
+  \end{tabular}\par}
+  \vskip12pt
+  {\centering\ In the FRG, Gemini's MIL share rises, yet the logit's falls $\rightarrow$ blind to \textit{Bundeswehr}.\par}
+\end{frame}
+
+% ============================================================ 11b. how we score: macro-F1
+\begin{frame}{Step 6: Evaluation via Macro-F1}
+  \vskip4pt
+  To score the results, predict $\hat{Y}$ for \emph{every} FRG speech and compare to $Y$:
+  \[ F1_c=\frac{2\,P_c\,R_c}{P_c+R_c},
+     \qquad
+     \text{macro-F1}=\frac{1}{C}\sum_{c=1}^{C} F1_c \]
+  \begin{itemize}\setlength\itemsep{5pt}
+    \item \textbf{Precision}$_c$: of the speeches predicted $c$, what share is truly $c$?
+    \item \textbf{Recall}$_c$: of the speeches truly $c$, what share did the model find?
+    \item $F1_c$ balances the two; \textbf{macro} averages all 12 classes equally
+  \end{itemize}
+  \vskip4pt
+  {\small\color{frg} One number on $0$--$1$: how well the model recovers each category, all 12 weighted equally.\par}
+\end{frame}
+
+% ============================================================ 11c. XGBoost: robustness check + illustrative tree
+\begin{frame}{Robustness Check with XGBoost}
+  \vskip4pt
+  Another \emph{supervised} model that sees speech vectors and their labels $Y$.
+  \vskip10pt
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}\setlength\itemsep{11pt}
+        \item Shallow decision trees, not weights
+        \item Each tree corrects the previous one
+        \item Captures word \textbf{interactions}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          box/.style={draw, rounded corners, fill=frg!8, inner sep=3pt, font=\footnotesize},
+          leaf/.style={draw, rounded corners, fill=black!6, inner sep=3pt, font=\footnotesize\bfseries},
+        ]
+        \node[box]  (r)  at (0,0)       {\texttt{marine}\,$> 0$?};
+        \node[leaf] (l1) at (-1.7,-1.3) {$\to$ other};
+        \node[box]  (n2) at (1.7,-1.3)  {\texttt{handel}\,$> 0$?};
+        \node[leaf] (l2) at (0.7,-2.7)  {$\to$ ECO};
+        \node[leaf] (l3) at (2.9,-2.7)  {$\to$ MIL};
+        \draw[->,gray] (r)  -- node[above left,font=\scriptsize]{no} (l1);
+        \draw[->,gray] (r)  -- node[above right,font=\scriptsize]{yes} (n2);
+        \draw[->,gray] (n2) -- node[above left,font=\scriptsize]{yes} (l2);
+        \draw[->,gray] (n2) -- node[above right,font=\scriptsize]{no} (l3);
+      \end{tikzpicture}}
+      \vskip4pt
+      {\scriptsize\color{gray}Illustrative decision tree}
+    \end{column}
+  \end{columns}
+  \vskip10pt
+  {$\rightarrow$\, Same task as the logit, a different non-linear prediction rule.}
+\end{frame}
+
+% ============================================================ unsupervised 1: K-Means
+\begin{frame}{Unsupervised: K-Means}
+  \vskip2pt
+  \emph{Unsupervised} method that groups speeches by vector similarity, never seeing $Y$:
+  \vskip8pt
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\setlength\itemsep{10pt}
+        \item Sorts the vectors into $K=30$ clusters
+        \item Each cluster = similar-word speeches
+        \item A cluster has \textbf{no} category name
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \resizebox{0.92\linewidth}{!}{%
+      \begin{tikzpicture}
+        \draw[gray!50, fill=gray!8] (0,0) ellipse (2.2 and 1.3);
+        \node[font=\small\ttfamily\bfseries, ink]  at (0,0.7)      {railway};
+        \node[font=\footnotesize\ttfamily, ink]    at (1.1,0.05)   {freight};
+        \node[font=\footnotesize\ttfamily, gray]   at (-1.1,0.33)  {coal};
+        \node[font=\scriptsize\ttfamily, gray]     at (-1.0,-0.3)  {imperial};
+        \node[font=\scriptsize\ttfamily, gray]     at (0.4,-0.68)  {imperial railway};
+        \node at (0,0) {\textcolor{accent}{\large $\times$}};
+      \end{tikzpicture}}
+      \vskip3pt
+      {\scriptsize\color{gray}Top words of one of $K{=}30$ clusters (\textcolor{accent}{$\times$} = centroid)}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================ unsupervised 2: NMF
+\begin{frame}{Unsupervised: NMF}
+  \vskip2pt
+  Also \emph{unsupervised} --- factorizes the TF--IDF matrix into $K=30$ topics, never seeing $Y$:
+  \vskip6pt
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}\setlength\itemsep{10pt}
+        \item Each topic = a weighted word list
+        \item Each speech = a mixture of topics
+        \item Topics carry \textbf{no} category name
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[font=\scriptsize, mat/.style={draw, fill=frg!10}]
+        \node[mat, minimum width=2.0cm, minimum height=1.7cm] (V) at (0,0) {\normalsize $V$};
+        \node[font=\tiny] at (0,-1.15) {speeches $\times$ terms};
+        \node at (1.45,0) {$\approx$};
+        \node[mat, minimum width=0.7cm, minimum height=1.7cm] (W) at (2.3,0) {\normalsize $W$};
+        \node[font=\tiny] at (2.3,-1.15) {speeches $\times$ topics};
+        \node at (3.0,0) {$\cdot$};
+        \node[mat, minimum width=2.0cm, minimum height=0.7cm] (H) at (4.6,0) {\normalsize $H$};
+        \node[font=\tiny] at (4.6,-0.7) {topics $\times$ terms};
+      \end{tikzpicture}}
+      \vskip2pt
+      {\scriptsize\color{gray}One row of \textit{H} = a topic: \texttt{railway, freight, coal, \dots}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ============================================================ unsupervised 3: map cluster/topic -> Gemini
+\begin{frame}{Mapping Clusters to Gemini Categories}
+  \vskip2pt
+  Clusters/topics are categorized by their members' \textbf{majority Gemini labels}:
+  \vskip8pt
+  \begin{center}
+  \begin{tikzpicture}
+    \draw[gray!50, rounded corners, fill=gray!6] (0,0) rectangle (3,1.9);
+    \node[font=\scriptsize] at (1.5,2.2) {Cluster 7 (contains {\color{weimar}Speech A})};
+    \foreach \p in {(1.2,1.45),(1.85,1.3),(0.9,0.7),(1.7,0.6)} \fill[ink] \p circle(2.6pt);
+    \fill[weimar] (0.6,1.35) circle(2.6pt);
+    \fill[gray] (2.45,1.0) circle(2.6pt);
+    \draw[->,thick,gray] (3.25,0.95) -- (4.25,0.95);
+    \node[right,font=\small] at (4.35,0.95) {Cluster 7 $=$ \textbf{INF}};
+    \node[font=\scriptsize] at (1.5,-0.55) {\textcolor{weimar}{$\bullet$} Speech A \quad \textcolor{ink}{$\bullet$} INF Speeches \quad \textcolor{gray}{$\bullet$} Other};
+  \end{tikzpicture}
+  \end{center}
+  \vskip6pt
+  \begin{itemize}\setlength\itemsep{5pt}
+    \item {\color{weimar}Speech A} falls in unnamed Cluster 7
+    \item Its members are mostly \textbf{INF} under Gemini $\Rightarrow$ Cluster 7 $=$ INF
+    \item {\color{frg}Speech B} $\rightarrow$ Cluster~7 $\;\Rightarrow\; \hat{Y}_B = \mathbf{INF}$
+  \end{itemize}
+\end{frame}
+
+% ============================================================ 12. THE REVEAL: filled scoreboard
+\begin{frame}{The Macro-F1 Scoreboard}
+  \centering
+  \vskip4pt
+  {\renewcommand{\arraystretch}{1.3}\small
+  \begin{tabular}{l c c c}
+    \toprule
+    \textbf{Method} & \textbf{Weimar} & \textbf{FRG} & \textbf{Gap} \\
+    \midrule
+    Gemini (reference)     & 1.00          & 1.00          & ---            \\
+    \tikzmark{supTL}Logistic Regression    & 0.66          & \textbf{0.50} & 0.16           \\
+    XGBoost                & \textbf{0.68} & 0.50          & 0.18\tikzmark{supBR}           \\
+    \tikzmark{unsTL}NMF    & 0.44          & 0.36          & \textbf{0.075} \\
+    K-Means                 & 0.39          & 0.19          & 0.20\tikzmark{unsBR}           \\
+    \bottomrule
+  \end{tabular}}%
+  \begin{tikzpicture}[remember picture, overlay]
+    \coordinate (supA) at ([xshift=10pt, yshift=1.7ex] supTL -| supBR);
+    \coordinate (supB) at ([xshift=10pt, yshift=-0.6ex] supBR);
+    \draw[decorate, decoration={brace, amplitude=5pt}, thick] (supA) -- (supB);
+    \node[font=\small\bfseries, anchor=west] at ([xshift=8pt] $(supA)!0.5!(supB)$) {Supervised};
+    \coordinate (unsA) at ([xshift=10pt, yshift=1.7ex] unsTL -| unsBR);
+    \coordinate (unsB) at ([xshift=10pt, yshift=-0.6ex] unsBR);
+    \draw[decorate, decoration={brace, amplitude=5pt}, thick] (unsA) -- (unsB);
+    \node[font=\small\bfseries, anchor=west] at ([xshift=8pt] $(unsA)!0.5!(unsB)$) {Unsupervised};
+  \end{tikzpicture}
+  \vskip10pt
+  {\small Supervised models are \textbf{most accurate} on the FRG; NMF has the \textbf{smallest gap}.}
+  \vskip2pt
+  {\footnotesize\color{frg} Accuracy and drift-robustness are separate, competing goals.}
+\end{frame}
+
+% ============================================================ 13. WHY it fails: decomposition
+\begin{frame}{Why Is Prediction Harder Out-of-Period?}
+  \vskip2pt
+  \begin{center}
+    \includegraphics[width=\linewidth]{gap_decomposition}
+  \end{center}
+  \vskip4pt
+  {\centering $\rightarrow$\,\large The agenda persisted, but the language turned over.\par}
+\end{frame}
+
+% ============================================================ 14. is the gap real? validation
+\begin{frame}{How Stable Are Gemini Labels?}
+  \vskip6pt
+  \begin{itemize}\setlength\itemsep{7pt}
+      \item Gemini vs \textbf{itself} at temperature 0: $\kappa = 1.0$ (no random noise)
+    \item Even at \textbf{temperature 0.7}: $\kappa \approx 0.94$ ($\sim$5\% flips, mostly GOV/FIS)
+    \item Gemini vs a \textbf{human} on 156 FRG speeches: $\kappa = 0.74$ (substantial agreement)
+  \end{itemize}
+  \vskip10pt
+  {$\rightarrow$\,\large The drop in predictive ability is likely \textbf{genuine model failure}\par}
+\end{frame}
+
+% ============================================================ 15. robustness: rule out confounds
+\begin{frame}{Ruling Out Other Confounds}
+  \vskip6pt
+  \begin{itemize}\setlength\itemsep{10pt}
+    \item \textbf{Lost eastern territory?} West-only training $\approx$ East $\approx$ random < full Weimar
+    \item \textbf{Just one model?} Pattern holds across different methods
+    \item \textbf{Different parties?} The SPD's agenda shifts about as much as the chamber's
+  \end{itemize}
+\end{frame}
+
+% ============================================================ 16. SPD vignette (history payoff)
+\begin{frame}{How the SPD's Priorities Shifted, Weimar $\to$ Bonn (DiD)}
+  \vskip4pt
+  \begin{center}
+    \includegraphics[height=0.64\textheight]{spd_did}
+  \end{center}
+  \vskip4pt
+  {\centering $\rightarrow$\,\large A class party becomes a \emph{Volkspartei} (Godesberg Program, 1959)\par}
+\end{frame}
+
+% ============================================================ 17. what we learn
+\begin{frame}{Conclusion}
+  \vskip8pt
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      {\color{frg}\textbf{1.\ Cost-efficiency}}
+      \begin{itemize}\setlength\itemsep{7pt}
+        \item Predicts $\sim$half the FRG labels
+        \item NMF degrades least
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      {\color{frg}\textbf{2.\ Historical insight}}
+      \begin{itemize}\setlength\itemsep{7pt}
+        \item No \emph{Stunde Null} in the agenda
+        \item Lexical rupture, not thematic
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vskip18pt
+  {\centering\large\color{frg}\textbf{Continuity of agenda, rupture of language.}\par}
+\end{frame}
+
+% ============================================================ 18. closing
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\Huge\color{frg}\textbf{Questions and Feedback}}
+  \end{center}
+  \vfill
+\end{frame}
+
+\end{document}

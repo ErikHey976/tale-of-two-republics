@@ -1,0 +1,216 @@
+\section*{Appendix}
+
+\subsection{Category codebook}
+\label{app:codebook}
+
+Table~\ref{tab:codebook} lists the twelve era-neutral categories induced from both eras (Section~\ref{sec:data}) with the one-sentence scope from the frozen codebook.
+Each category also carries two or three per-era examples in the repository codebook (\texttt{Data/taxonomy/taxonomy\_codebook.json}).
+
+\begin{table}[H]
+  \centering\small
+  \caption{The twelve-category taxonomy: three-letter code, category name, the
+    codebook scope used to guide labeling, and the number of speeches per era
+    under the Gemini reference labels.}
+  \label{tab:codebook}
+  \begin{tabular}{@{}llp{6.4cm}rr@{}}
+    \toprule
+    Code & Category & Scope & $n_{\mathrm{Weimar}}$ & $n_{\mathrm{FRG}}$ \\
+    \midrule
+    \texttt{GOV} & Government \& Constitution & The fundamental structure of the state, constitutional law, electoral systems, federal--state relations, and the procedures of government institutions. & 3{,}471 & 5{,}053 \\
+    \texttt{FIS} & Fiscal \& Monetary Policy & National budgets, taxation, public debt, currency stability, financial market regulation, and reparations. & 4{,}125 & 5{,}843 \\
+    \texttt{LAB} & Labor \& Social Policy & Social insurance (pensions, unemployment, health), labor law, and welfare for specific groups such as war victims, refugees, and families. & 3{,}842 & 8{,}984 \\
+    \texttt{INT} & International Relations \& Treaties & Foreign policy, diplomatic relations, international agreements, border issues, and Germany's role in international organizations. & 1{,}361 & 2{,}763 \\
+    \texttt{MIL} & Military \& Defense & The armed forces, defense budgets, armaments, disarmament, conscription, and military alliances. & 613 & 2{,}145 \\
+    \texttt{SEC} & Internal Security \& Public Order & Public order, policing, intelligence services, emergency powers, and measures against political extremism. & 717 & 553 \\
+    \texttt{JUS} & Justice \& Legal System & The judicial system, civil and criminal law reform, legal procedures, amnesty laws, and the protection of fundamental rights. & 1{,}899 & 2{,}835 \\
+    \texttt{EDU} & Education \& Culture & Public education, school systems, universities, scientific research, cultural policy, and media regulation. & 754 & 2{,}022 \\
+    \texttt{ECO} & Economic Policy \& Trade & Industry, commerce, and trade policy: economic regulation, prices and markets, foreign trade and tariffs, and energy and raw materials. & 1{,}617 & 4{,}510 \\
+    \texttt{AGR} & Agriculture \& Food & Farming and the rural economy, agricultural prices and subsidies, land and settlement, and food supply. & 1{,}077 & 2{,}151 \\
+    \texttt{INF} & Infrastructure \& Transport & Transport, public works, and construction: railways, roads and waterways, housing and building, and postal and telecommunications networks. & 753 & 3{,}653 \\
+    \texttt{OTH} & Other & A catch-all for procedural matters, personal statements, or topics that fit none of the specific policy domains. & 1{,}804 & 1{,}938 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{The Gemini labeling prompt}
+\label{app:prompt}
+
+Every speech is labeled with a single Gemini~2.5 Flash-Lite call using the prompt below (Section~\ref{sec:data}).
+At label time \verb|{rubric}| is filled with the codebook of Table~\ref{tab:codebook}, and \verb|{era}|, \verb|{year}|, and \verb|{text}| with each speech's era, year, and first 500 words.
+
+{\small
+\begin{verbatim}
+These are historical German parliamentary speeches from the 20th
+century; the text uses period orthography and may contain OCR errors.
+Classify each speech by the policy topic it actually discusses -- do
+NOT infer the topic from the year or from assumptions about what was
+prominent in that era.
+
+You label a single German parliamentary speech with exactly ONE
+policy-topic category.
+
+CODEBOOK (choose exactly one category by its name):
+{rubric}
+
+BOUNDARY RULES (apply consistently):
+- Reparations / war-debt payments -> "Fiscal & Monetary Policy"
+  (also foreign policy, but code as fiscal).
+- Refugee/expellee burden-sharing (Lastenausgleich) -> "Labor &
+  Social Policy".
+- Prosecution / statute of limitations for war crimes -> "Justice &
+  Legal System".
+- Purely procedural turns, votes, ceremonial or personal statements
+  -> "Other".
+- If a speech spans several domains, choose the PRIMARY subject.
+
+Return ONLY the exact category name.
+
+SPEECH [{era} {year}]:
+{text}
+\end{verbatim}
+}
+
+\subsection{Unsupervised model selection}
+\label{app:k-sweep}
+
+Both unsupervised methods carry a single hyperparameter, the number of clusters or topics $k$, which I select on the held-out 20\% Weimar set (Section~\ref{sec:method}).
+Table~\ref{tab:k-sweep} reports the sweep.
+In-period macro-F1 peaks at $k=30$ for both K-Means and NMF, the value used throughout the paper.
+The topic coherence of the NMF solution (NPMI) plateaus over the same range, while the K-Means silhouette stays near zero at every $k$, a reminder that the Weimar speeches do not fall into well-separated clusters and that the unsupervised methods succeed, where they do, by soft topical resemblance rather than clean partition.
+
+\begin{table}[H]
+  \centering\small
+  \caption{Unsupervised $k$-sweep: in-period held-out macro-F1 by number of clusters or
+    topics $k$, with cluster-quality diagnostics (K-Means silhouette, NMF topic
+    coherence NPMI). Both methods reach their highest in-period macro-F1 at $k=30$
+    (Section~\ref{sec:method}); NPMI plateaus over $k=25$--$30$, and the very low
+    silhouette confirms that the Weimar clusters are only weakly separated.}
+  \label{tab:k-sweep}
+  \begin{tabular}{@{}r rr rr@{}}
+    \toprule
+    & \multicolumn{2}{c}{K-Means} & \multicolumn{2}{c}{NMF} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    $k$ & macro-F1 & silhouette & macro-F1 & NPMI \\
+    \midrule
+    10          & 0.280 & 0.003 & 0.273 & 0.308 \\
+    15          & 0.257 & 0.003 & 0.297 & 0.316 \\
+    20          & 0.303 & 0.005 & 0.405 & 0.322 \\
+    25          & 0.372 & 0.009 & 0.418 & 0.333 \\
+    \textbf{30} & \textbf{0.389} & 0.008 & \textbf{0.436} & 0.332 \\
+    40          & 0.387 & 0.010 & 0.424 & 0.327 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Logistic-regression diagnostics}
+\label{app:lr-diagnostics}
+
+Table~\ref{tab:lr-features} reports, for each category, how many of the 92{,}004 features the L1 logistic regression keeps and its highest-weighted terms (Section~\ref{sec:results-inperiod}).
+The features are sparse, 126--212 per category, and read as clean policy vocabulary.
+Figure~\ref{fig:lr_confusion} is the in-period confusion matrix, where the leakage of neighboring \texttt{JUS} and \texttt{MIL} speeches into \texttt{SEC} is visible.
+Table~\ref{tab:perclass-lr} compares the logit's per-category precision and recall in-period and out-of-period (Section~\ref{sec:results-error} discusses the \texttt{MIL} and \texttt{OTH} patterns).
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \caption{Top L1 logistic-regression features per category (in-period Weimar fit).
+    ``\#'' is the number of features with non-zero weight, out of 92{,}004.}
+  \label{tab:lr-features}
+  \begin{tabular}{@{}llr p{7.4cm}@{}}
+    \toprule
+    Code & Category & \# & Top features \\
+    \midrule
+    \texttt{GOV} & Government          & 143 & verfassung, reichspräsident, wahl, reichsverfassung, demokratie \\
+    \texttt{FIS} & Fiscal \& Monetary  & 144 & steuer, finanz, steuerausschuß, reichsfinanzminister, finanzminister \\
+    \texttt{LAB} & Labor \& Social     & 137 & kriegsbeschädigt, sozial, arbeitszeit, erwerbslose, reichsarbeitsminister \\
+    \texttt{INT} & International        & 141 & außenpolitisch, auswärtig, außenminister, friedensvertrag, vertrag \\
+    \texttt{MIL} & Military \& Defense  & 130 & marine, wehrmacht, militärisch, wehrpflicht, militarismus \\
+    \texttt{SEC} & Internal Security    & 212 & polizei, bürgerkrieg, putsch, mord, schützen \\
+    \texttt{JUS} & Justice \& Legal     & 164 & amnestie, justiz, gericht, rechtspfleg, reichsjustizminister \\
+    \texttt{EDU} & Education \& Culture  & 134 & schule, wissenschaftlich, universität, grundschule, bildungswesen \\
+    \texttt{ECO} & Economic \& Trade    & 162 & handelsvertrag, industrie, wirtschaftlich, preis, handelspolitischen \\
+    \texttt{AGR} & Agriculture \& Food  & 126 & landwirtschaft, nahrungsmittel, ernährung, landwirtschaftlich, preis \\
+    \texttt{INF} & Infrastructure       & 148 & wohnungswesen, wohnungsausschuß, eisenbahn, wasserstraße, verkehr \\
+    \texttt{OTH} & Other                & 186 & abstimmen, persönlich, widersprechen, redner, mitglied \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.7\textwidth]{lr_confusion_inperiod}
+  \caption{In-period confusion matrix for the L1 logistic regression (held-out
+    20\% Weimar set), row-normalized: rows are Gemini reference labels, columns
+    are predictions, so the diagonal is per-class recall. The leakage runs mainly
+    \emph{into} \texttt{SEC}: its own recall (0.71) is solid, but neighboring
+    \texttt{JUS} and \texttt{MIL} speeches are misfiled as \texttt{SEC}, which is
+    why its precision (0.40) and F1 (0.51) are the weakest in-period.}
+  \label{fig:lr_confusion}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Per-category precision, recall, and F1 of the L1 logistic regression,
+    in-period (held-out 20\% Weimar set, $n=4{,}404$) and out-of-period (all FRG
+    speeches, $n=42{,}450$), each against the Gemini reference labels of its era.}
+  \label{tab:perclass-lr}
+  \begin{tabular}{@{}l rrr rrr@{}}
+    \toprule
+    & \multicolumn{3}{c}{In-period (Weimar)} & \multicolumn{3}{c}{Out-of-period (FRG)} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Code & Prec. & Rec. & F1 & Prec. & Rec. & F1 \\
+    \midrule
+    \texttt{GOV} & 0.70 & 0.56 & 0.63 & 0.47 & 0.39 & 0.43 \\
+    \texttt{FIS} & 0.81 & 0.64 & 0.71 & 0.58 & 0.56 & 0.57 \\
+    \texttt{LAB} & 0.83 & 0.65 & 0.73 & 0.80 & 0.53 & 0.64 \\
+    \texttt{INT} & 0.56 & 0.78 & 0.65 & 0.60 & 0.60 & 0.60 \\
+    \texttt{MIL} & 0.59 & 0.77 & 0.67 & 0.76 & 0.27 & 0.40 \\
+    \texttt{SEC} & 0.40 & 0.71 & 0.51 & 0.21 & 0.27 & 0.23 \\
+    \texttt{JUS} & 0.71 & 0.60 & 0.65 & 0.56 & 0.66 & 0.61 \\
+    \texttt{EDU} & 0.70 & 0.81 & 0.75 & 0.57 & 0.49 & 0.53 \\
+    \texttt{ECO} & 0.62 & 0.61 & 0.61 & 0.58 & 0.43 & 0.49 \\
+    \texttt{AGR} & 0.74 & 0.81 & 0.77 & 0.67 & 0.69 & 0.68 \\
+    \texttt{INF} & 0.61 & 0.68 & 0.65 & 0.66 & 0.49 & 0.56 \\
+    \texttt{OTH} & 0.48 & 0.78 & 0.59 & 0.16 & 0.75 & 0.26 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\subsection{Robustness: the SPD difference-in-differences}
+\label{app:robustness}
+
+The party check in Section~\ref{sec:results-robustness} needs a party label for each Weimar speaker, which the corpus does not carry directly.
+I recover it by fusing two independent signals: Wikidata's roster of Weimar Reichstag members, matched by surname and accepted only when a name maps unambiguously to a single Weimar-era party, and the OCR-garbled party codes in the speaker field, decoded from the unambiguous-surname speeches.
+The two signals agree on 98.9\% of the 2{,}085 speeches where both fire, and together label 46.5\% of Weimar MP speeches; the SPD contributes 2{,}295 Weimar and 10{,}635 Bonn speeches.
+
+Table~\ref{tab:spd-did} reports the per-category difference-in-differences behind the residual in Section~\ref{sec:results-robustness}.
+For each category it gives the SPD's Weimar-to-Bonn change in speech share, the same change for all other parties pooled, and the residual (the former minus the latter), which isolates the SPD-specific movement net of the chamber-wide trend.
+The two largest residuals carry the substantive story: the SPD held its Labor share roughly flat ($+0.6$ points) while every other party moved toward Labor ($+6.0$), so in relative terms it retreated from its founding issue (residual $-5.4$), and it moved toward Government \& Constitution ($+3.5$) as it took on a governing posture.
+
+\begin{table}[H]
+  \centering\small
+  \caption{SPD cross-era priority shift, difference-in-differences by category, in
+    percentage points of speech share. ``SPD'' is the SPD's Weimar$\to$Bonn change;
+    ``Others'' is the same change for all other parties pooled; ``Residual'' is SPD
+    minus Others, the SPD-specific shift net of the chamber-wide trend. Rows sorted
+    by residual; half the summed absolute residuals is the DiD residual TVD (0.087).}
+  \label{tab:spd-did}
+  \begin{tabular}{@{}ll rrr@{}}
+    \toprule
+    Code & Category & SPD & Others & Residual \\
+    \midrule
+    \texttt{GOV} & Government \& Constitution         & $+1.0$ & $-2.5$ & $+3.5$ \\
+    \texttt{INF} & Infrastructure \& Transport        & $+3.1$ & $+1.9$ & $+1.2$ \\
+    \texttt{AGR} & Agriculture \& Food                & $+1.3$ & $+0.2$ & $+1.2$ \\
+    \texttt{INT} & International Relations \& Treaties & $+1.1$ & $+0.3$ & $+0.8$ \\
+    \texttt{SEC} & Internal Security \& Public Order   & $-1.2$ & $-2.0$ & $+0.8$ \\
+    \texttt{EDU} & Education \& Culture                & $+1.5$ & $+0.8$ & $+0.7$ \\
+    \texttt{MIL} & Military \& Defense                 & $+2.2$ & $+1.9$ & $+0.3$ \\
+    \texttt{OTH} & Other                               & $-3.1$ & $-3.4$ & $+0.3$ \\
+    \texttt{ECO} & Economic Policy \& Trade            & $+2.0$ & $+2.4$ & $-0.4$ \\
+    \texttt{JUS} & Justice \& Legal System             & $-2.3$ & $-1.6$ & $-0.7$ \\
+    \texttt{FIS} & Fiscal \& Monetary Policy           & $-6.3$ & $-4.0$ & $-2.3$ \\
+    \texttt{LAB} & Labor \& Social Policy              & $+0.6$ & $+6.0$ & $-5.4$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}

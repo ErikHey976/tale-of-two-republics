@@ -1,0 +1,27 @@
+\section{Introduction}
+\label{sec:intro}
+
+Can a classifier trained on political language in the Weimar Republic understand the early Federal Republic of Germany (FRG)?
+This paper argues it mostly can:
+classifiers recognize what members of parliament argue about, but struggle with how they use language to make their case.
+
+Rarely has there been as violent a rupture in the continuity of a nation-state as between the first democratic republic on German soil and the second.
+Between 1933, when the National Socialists toppled the last remnants of Weimar constitutionalism, and 1949, when the Federal Republic was established in the western occupation zones, lies a transformation of extraordinary proportions.
+Dictatorship, genocide, total war, destruction, and occupation made it inevitable that the Bonn Republic would look drastically different from Weimar.
+Supporting this narrative has been the myth of \emph{Stunde Null} (zero hour), the notion that 1949 represents some great reset in German history.
+But academic scholarship has long refuted this idea, instead pointing out that the Federal Republic was, in many ways, a continuation of what came before \citep{frei2002adenauer}.
+Does this continuity hold at the level of parliamentary debate?
+
+The question is also a methodological one.
+Labeling a large historical corpus with an LLM is cheap but not free, and the cheaper alternative, training a classifier once and reusing it on new material, implicitly assumes that political vocabulary is stable.
+Two parliaments separated by dictatorship, war, and partition are about the hardest test of that assumption a single language offers.
+If a Weimar-trained classifier carries over to Bonn, reusing trained models across decades is defensible; where it fails, the failure itself measures how the language of politics moved.
+
+To find out, I label a corpus of Weimar and early-Bonn parliamentary speeches \citep{abrami-etal-2022-german} into twelve policy domains with a large language model, then train text classifiers \citep{ash2023textalgorithms} on the Weimar labels and test how far they carry over to the Bundestag.
+Trained on the Weimar Reichstag, a supervised classifier reproduces the labels of held-out Weimar speeches at a macro-F1 of 0.66 and still reaches 0.50 on the early Bundestag.
+Almost the entire drop is within-category vocabulary drift rather than a change in what parliament debates.
+Holding the category mix fixed leaves the gap essentially unchanged.
+The parliamentary agenda persisted while the vocabulary turned over.
+These results are in large part not a function of label noise; they hold even when controlling for geography and political parties, and they are robust across model families.
+
+Section~\ref{sec:data} describes the corpus and the labeling scheme, Section~\ref{sec:method} the classifiers and the extrapolation design, and Section~\ref{sec:results} reports the in-period fit, the out-of-period gap, and its decomposition into vocabulary drift. Section~\ref{sec:discussion} turns to what the pattern means and where it breaks down.

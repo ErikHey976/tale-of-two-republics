@@ -1,0 +1,308 @@
+% Concept notesheet — compile with: pdflatex notesheet.tex
+% NOT a script. The talk is spoken freely; this is the conceptual machinery behind the
+% slides (how each method/metric works, what didn't fit on a slide) for prep + Q&A.
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage{lmodern}
+\usepackage[margin=1.4cm]{geometry}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+
+\definecolor{frg}{HTML}{1F6F8B}
+\definecolor{accent}{HTML}{B30000}
+\definecolor{ink}{HTML}{222222}
+\color{ink}
+
+\setlength{\parskip}{1pt}
+\setlist[itemize]{leftmargin=1.3em,itemsep=1pt,topsep=0.5pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=0pt,topsep=0.5pt,parsep=0pt}
+
+\titleformat{\section}{\large\bfseries\color{frg}}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{frg}}{}{0pt}{}
+\titlespacing{\section}{0pt}{6pt}{2pt}
+\titlespacing{\subsection}{0pt}{4pt}{1pt}
+\setcounter{secnumdepth}{0}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\footnotesize\color{gray}\thepage\,/\,\pageref{LastPage}}
+
+\newcommand{\term}[1]{\textbf{\color{frg}#1}}
+
+\begin{document}
+
+{\Large\bfseries\color{frg} Concept Notesheet --- Second Presentation}\par
+\smallskip
+\textit{Not a script --- I speak freely. This is the machinery \emph{behind} the slides: how each
+method and metric actually works, plus the points that didn't fit. For prep and Q\&A.}
+
+\section{The pipeline in one breath}
+Gemini reads every speech and assigns one of \textbf{12 era-neutral topic categories} --- that is the
+\textbf{reference} ($Y$). Each speech is turned into numbers by \textbf{TF--IDF}, with the vocabulary
+\textbf{frozen on Weimar}. Four cheap models learn the Weimar mapping and are then applied, unchanged,
+to the FRG: two \textbf{supervised} (Logistic Regression, XGBoost) and two \textbf{unsupervised}
+(K-Means, NMF). Everything is scored by \textbf{macro-F1} against Gemini. The headline: in-period
+$\approx0.66\rightarrow$ FRG $\approx0.50$, and that drop is \emph{vocabulary turnover}, not a change of
+topics. The agenda persisted; the language ruptured.
+
+\section{Methods \& metrics --- how each actually works}
+
+\subsection{TF--IDF and the frozen vocabulary}
+\term{TF--IDF} (term-frequency $\times$ inverse-document-frequency) turns a speech into a numeric vector.
+\textbf{TF} = how often a term appears in this speech; \textbf{IDF} $=\log(\text{\#speeches}/\text{\#speeches containing the term})$
+--- small for ubiquitous words, large for rare/distinctive ones. The product up-weights distinctive terms,
+down-weights filler. Critically I \textbf{fit} the vocabulary + IDF weights on \textbf{Weimar only}
+(\texttt{fit\_transform}), then \textbf{apply} them unchanged to the FRG (\texttt{transform}). An FRG word
+with no Weimar column --- \textit{Bundeswehr} (Weimar said \textit{Reichswehr}) --- has \textbf{no slot and
+is silently dropped}: the model is structurally blind to it. That dropped-word mechanism is the whole paper
+in miniature. ``Vectorization'' just means each speech becomes a fixed-length vector over the frozen
+vocabulary axes (a sparse document--term matrix with weighted entries).
+
+\subsection{Logistic Regression (multinomial, L1)}
+A \emph{linear} supervised classifier. Each category $c$ gets a weight vector $\beta_c$ (one weight per
+vocabulary feature). For a speech vector $x$ it computes a \term{score} $z_c=x'\beta_c$ (a weighted sum of
+the speech's TF--IDF features), then the \term{softmax} turns the 12 scores into probabilities:
+$P(c\mid x)=e^{z_c}/\sum_k e^{z_k}$; predict $\arg\max_c$. \textbf{Training} chooses $\beta$ to minimise the
+negative log-likelihood (cross-entropy / ``log-loss'') \emph{plus} an \textbf{L1 penalty} $\lambda\sum|\beta|$
+--- exactly the \term{penalized-estimator template of OLS/LASSO}, just with squared loss swapped for log-loss.
+\textbf{L1} drives most coefficients to \emph{exactly} zero (sparse feature selection), so each class is a
+short readable word-list --- but ``short'' is relative: $\sim$130--210 \emph{non-zero} features per class
+(the slide shows only the top few; the rest are non-zero but small). \texttt{class\_weight=balanced} stops
+big classes swamping small ones. In-period macro-F1 $0.66$, FRG $0.50$.
+
+\subsection{Softmax, ``logits,'' and the name ``logit''}
+\term{Softmax} converts the 12 raw scores into a probability distribution:
+$\text{softmax}(z)_c=e^{z_c}/\sum_k e^{z_k}$. The name = ``\textbf{soft}\,+\,\textbf{max}'': a smooth,
+differentiable stand-in for $\arg\max$ --- the exponential amplifies the largest score (so it acts like a
+\emph{max}) while still handing some probability to the rest (so it's \emph{soft}). Outputs are positive and
+sum to 1; adding a constant to every score leaves it unchanged; for 2 classes it collapses to the sigmoid.\\
+\textbf{How the probability works (the logit link):} logistic regression is \emph{linear in the log-odds}. In
+the binary case the linear score $z=x'\beta$ \emph{is} the \term{logit} $=\log\frac{p}{1-p}$ (the log-odds), and
+the probability is the sigmoid $\sigma(z)=1/(1+e^{-z})$. For our multiclass case each class has
+$z_c=x'\beta_c$, softmax normalises them, and the \emph{score differences are log-odds ratios}:
+$\log\frac{P(c)}{P(k)}=z_c-z_k$. So the chain is: \emph{linear score} $\rightarrow$ \emph{exponentiate}
+$\rightarrow$ \emph{normalise} $\rightarrow$ \emph{probability}.\\
+\textbf{``logit'' vs ``logistic regression'':} in \emph{econometrics} they're used interchangeably --- ``the
+logit (model)'' $=$ logistic regression, ``multinomial logit'' $=$ multinomial logistic regression --- so I
+swap them freely in the talk. Two precision caveats: strictly, \term{logit} is the \emph{log-odds function}
+(the link), whereas \emph{logistic regression} is the \emph{model}; and in ML ``\emph{logits}'' (plural)
+loosely means the \emph{raw pre-softmax scores} $z_c$ --- a different usage.
+
+\subsection{The training objective: loss $+$ penalty (LASSO $\leftrightarrow$ L1-logit)}
+\textbf{What $P(y_i\mid x_i)$ is, first.} Feed speech $i$'s features $x_i$ through the model; the softmax returns
+a probability for \emph{all 12 categories} (they sum to 1). $P(y_i\mid x_i)$ is the \emph{single} entry sitting at
+the \emph{true} label $y_i$ --- ``how much probability the model put on the \emph{correct} answer for this
+speech.'' E.g.\ truth $=$ INF and the model outputs $P(\text{INF}){=}0.60$ $\Rightarrow$ $P(y_i\mid x_i){=}0.60$.
+It is \emph{not} the whole 12-vector, and \emph{not} the probability of the input --- just the number at the
+right answer's slot. The log makes it a per-speech penalty: $-\log(1){=}0$ (sure \& right),
+$-\log(0.6){=}0.5$, $-\log(0.1){=}2.3$, $-\log(P\!\to\!0)\to\infty$ (ruled the truth out) --- so it punishes
+\emph{confident wrong} calls hardest.
+
+Both LASSO and our L1-logit minimise the \emph{same} template, \textbf{[data-fit loss]\,$+\ \lambda\cdot$[L1 penalty]};
+only the loss changes.
+\begin{itemize}
+  \item \textbf{The loss (data fit).} Minimising $-\sum_i\log P(y_i\mid x_i)$ --- that penalty \emph{summed over
+  all speeches} --- is \emph{maximum-likelihood} fitting: tune $\beta$ so the true class gets high probability for
+  \emph{every} speech. This is the ``log-loss''/cross-entropy. \textbf{Yes, SSR is the analogous loss:} in
+  OLS/LASSO the data-fit term is $\text{SSR}=\sum_i(y_i-x_i'\beta)^2$ (squared error) --- the exact counterpart.
+  \item \textbf{The penalty.} $\lambda\sum_j|\beta_j|=\lambda\|\beta\|_1$ pulls $\beta$ toward zero
+  (shrinkage \emph{and} sparsity); $\lambda{=}0$ recovers the unpenalised fit, larger $\lambda$ zeroes more
+  coefficients exactly. Identical in LASSO and L1-logit.
+  \item \textbf{LASSO decomposed:}
+  $\hat\beta=\arg\min_\beta\big\{\underbrace{\textstyle\sum_i(y_i-x_i'\beta)^2}_{\text{regression term (SSR)}}
+  +\underbrace{\lambda\|\beta\|_1}_{\text{penalty term}}\big\}$. So \textbf{OLS} $=$ SSR only; \textbf{LASSO}
+  $=$ SSR $+$ L1; \textbf{L1-logit (ours)} $=$ log-loss $+$ L1. \emph{Swap squared-error loss for log-loss and
+  OLS/LASSO becomes a classifier; the penalty --- and its feature selection --- is identical.}
+\end{itemize}
+\textbf{Don't confuse fitting with prediction.} This is $\arg\min$ over the \emph{parameters} $\beta$, using the
+\emph{known} training labels, \emph{once} over the whole set --- it tunes the weights. Prediction is the separate
+$\arg\max$ over the \emph{classes} for a \emph{new} speech, $\hat Y=\arg\max_c P(c\mid x)$, with $\beta$ fixed and
+the label unknown. Fitting makes the truth \emph{become} the argmax on training data; it is not itself the argmax.
+
+\subsection{Accuracy --- and why we mostly don't use it}
+\term{Accuracy} = fraction of speeches classified correctly. It factors \emph{exactly} as
+$\text{acc}=\sum_c p_c\,r_c$ (class prevalence $p_c$ $\times$ per-class recall $r_c$) --- a useful identity
+for the gap decomposition. But as a \emph{headline} it flatters big classes; under 12-way imbalance the
+honest number is macro-F1.
+
+\subsection{Macro-F1 (the headline metric)}
+\term{Precision}$_c$ = of the speeches I \emph{called} $c$, how many truly are $c$ ($=TP/(TP{+}FP)$).
+\term{Recall}$_c$ = of the speeches that truly \emph{are} $c$, how many I caught ($=TP/(TP{+}FN)$).
+\term{F1}$_c$ = their harmonic mean $2PR/(P{+}R)$ (high only if \emph{both} are high). \term{Macro}-F1 =
+plain average of the 12 per-class F1s, \emph{equal weight} --- a rare class (SEC) counts as much as a common
+one (GOV). Range 0--1. \textbf{Random-guess floor $\approx 1/12\approx 0.08$} (stratified random gives
+\emph{exactly} $1/C$; uniform random $\approx0.076$ on this skew) --- so KMeans at $0.19$ is already $\sim$2.5$\times$
+chance, the supervised $0.50$ is $\sim$6$\times$.
+
+\subsection{XGBoost / gradient boosting (the one I'm asked about most)}
+A \emph{non-linear} supervised classifier: an \textbf{additive ensemble of many shallow decision trees, built
+sequentially}. Start from a constant base prediction. Each round: compute the \term{pseudo-residual} ---
+the negative gradient of the loss w.r.t.\ the current prediction (for log-loss this is just
+$\text{true}-\text{predicted probability}$, i.e.\ ``how wrong, which way'') --- then \textbf{fit a new tree to
+those residuals} and add it (scaled by a learning rate). So every tree \textbf{corrects the errors the
+previous trees still make}; it's gradient descent in function space. The ``X'' (extreme/regularized) part:
+\textbf{XGBoost uses second-order info} (gradient \emph{and} Hessian, a Newton step), plus L1/L2 penalties on
+leaf weights, a tree-complexity penalty, shrinkage, and column subsampling. For \textbf{multiclass} it grows a
+separate additive score per class, then --- same as the logit --- softmax $\rightarrow$ argmax.
+\textbf{Prediction = sum the leaf values a speech lands in, across \emph{all} trees} ($F_c(x)=\sum_k f_k(x)$);
+the trees stay \emph{separate} forever (it is \emph{not} collapsed into one big tree). Because a feature is
+evaluated at a node \emph{below} earlier splits, it captures \term{interactions} --- a word's effect
+\emph{conditional} on other words (e.g.\ \textit{marine} means Military unless \textit{Handel} co-occurs) ---
+which a linear model cannot.\\
+\textbf{vs Random Forest:} a forest grows many \emph{deep} trees \emph{in parallel} on bootstrap samples and
+\textbf{averages/votes} (cuts variance / over-fitting); boosting grows \emph{shallow} trees \emph{sequentially},
+each fixing the last, and \textbf{sums} them (cuts bias). Both keep trees separate; the difference is
+parallel-and-averaged vs sequential-and-summed. In-period $0.68$, FRG $0.50$ --- barely above LR, because the
+gap is vocabulary drift either way (slide note: ``robustness check, not a rival story'').
+
+\subsection{K-Means (unsupervised, hard clustering)}
+Partitions the frozen TF--IDF vectors into $K{=}30$ clusters with \textbf{Lloyd's algorithm}: alternate
+(1) \term{assignment} --- put each speech in the cluster whose \textbf{centroid is nearest} (squared
+Euclidean distance), and (2) \term{update} --- recompute each centroid as the mean of its members; repeat to
+convergence. The final clusters are the \textbf{Voronoi cells} of the centroids: a speech belongs to cluster
+$c$ \emph{iff} that centroid is its nearest. \textbf{Hard} membership (one cluster each). Uses no labels.
+
+\subsection{NMF (unsupervised, soft topics)}
+\term{Non-negative Matrix Factorization} approximates the TF--IDF matrix $V\approx W\!\cdot\!H$:
+$V$ = speeches$\times$terms, $W$ = speeches$\times$topics, $H$ = topics$\times$terms. The \textbf{non-negativity}
+constraint forces additive, ``parts-based'' topics. A \textbf{topic} (row of $H$) is a weighted distribution
+over the \emph{entire} vocabulary (the top words just summarise it --- it's dense, not 3 words). A
+\textbf{speech} (row of $W$) is a non-negative \emph{mixture} of topics (\textbf{soft}). $K{=}30$.
+\textbf{Why it travels best (smallest gap, $0.075$):} it pools co-occurring words into topics, so it leans on
+broad structure rather than any single token --- \emph{least token-specific}, hence most stable when the
+lexicon turns over. Caveat: its gap is \emph{also} drift-dominated (drift\_share $1.04$), and part of the small
+gap is a floor effect --- it starts at lower absolute accuracy ($0.44$), so it has less to lose.
+
+\subsection{Naming clusters/topics (the cluster-then-label step)}
+K-Means/NMF produce \emph{unnamed} clusters. To make category predictions comparable to Gemini, each cluster
+is \textbf{named by the majority Gemini label of its member speeches} (learned on Weimar). A new FRG speech is
+assigned to its nearest cluster / dominant topic and \emph{inherits} that name. So the unsupervised methods
+still touch the labels --- but only to \emph{name} the structure post hoc, not to \emph{find} it.
+
+\section{The analyses behind the results}
+
+\subsection{The gap decomposition (slide ``Why is prediction harder out-of-period?'')}
+The accuracy gap (in-period $-$ FRG) splits, via an Oaxaca--Blinder decomposition of
+$\text{acc}=\sum_c p_c r_c$, into a \term{topic-mix shift} term $\sum_c(p_c^{W}-p_c^{F})r_c^{F}$ (does the FRG
+debate a \emph{different mix}?) and a \term{within-category vocabulary drift} term $\sum_c p_c^{W}(r_c^{W}-r_c^{F})$
+(same topics, harder to recognise?). Result: \textbf{mix-shift $\approx 0$} (even slightly negative --- FRG mix
+marginally \emph{easier}), \textbf{within-drift $\approx$ the whole gap}; drift\_share $0.88$--$1.04$ for all four
+methods. \textbf{Why accuracy, not macro-F1:} accuracy factors cleanly into prevalence$\times$recall, which makes
+the split possible; macro-F1 weights every class $1/12$ \emph{by construction}, so it literally cannot express
+a mix effect --- meaning the headline macro-F1 gap is \emph{pure} per-class degradation.
+
+\subsection{TVD --- measuring agenda change}
+\term{Total Variation Distance} $=\tfrac12\sum_c|P_c-Q_c|$, on 0--1: how much a category-share distribution
+(the \emph{agenda}) moved between eras $=$ the fraction of ``topic mass'' you'd reallocate. It's a
+\emph{magnitude}, direction-blind --- which is why the SPD slide needs a bar chart to show \emph{which} way.
+
+\subsection{Difference-in-differences (the SPD slide)}
+To isolate what is \emph{SPD-specific} from the chamber-wide drift: residual$_c$ = (SPD's Weimar$\to$FRG change)$_c$
+$-$ (all-other-parties' Weimar$\to$FRG change)$_c$. Subtracting the universal drift leaves the party's distinctive
+move. Residual TVD $0.087$; standouts \textbf{LAB $-0.054$} (relative retreat --- it kept talking labour, but
+everyone else caught up) and \textbf{GOV $+0.035$} (toward governing) --- a measured Godesberg turn
+(class party $\to$ \emph{Volkspartei}). Separately, the \emph{within}-SPD TVD ($0.129$) $\approx$ the all-deputy
+aggregate ($0.137$): a \emph{constant} party shifts about as much as the whole house, so the era shift is
+\textbf{not a composition artifact} --- that's what rules out ``different people.''
+\textit{(The DiD chart is Weimar$\to$Bonn, NOT pre/post 1959; Godesberg is the historical emblem of the arc.
+NB12 also computed the literal pre/post-1959 split: TVD $0.094$.)}
+
+\subsection{Validation --- is the gap real or just noisy labels? (Cohen's $\kappa$)}
+\term{Cohen's $\kappa$} = inter-rater agreement \emph{corrected for chance}:
+$\kappa=(p_o-p_e)/(1-p_e)$, where $p_o$ = raw agreement and $p_e$ = agreement expected by chance
+(0 = chance, 1 = perfect). Human vs Gemini on \textbf{156} FRG speeches: \textbf{raw agreement $0.763$},
+\textbf{$\kappa=0.741$} (substantial). \emph{These are not the same number}: $\kappa$ subtracts the $\sim$8.5\%
+you'd agree on by chance ($\approx1/12$, since the validation sample is stratified $\approx$ uniformly over the
+12 classes), so ``$\kappa=0.74$'' does \emph{not} mean ``agreed 74\% of the time'' --- the raw figure is
+$\mathbf{76\%}$. They sit close \emph{here} only because chance is low; on a \emph{skewed} sample $\kappa$ falls
+well below raw agreement --- which is exactly why $\kappa$, not raw \%, is the honest number to report.
+Gemini vs itself at \textbf{T=0}: $\kappa=1.0$ (perfectly reproducible). Gemini at \textbf{T=0.7} vs T=0:
+$\kappa\approx0.94$ ($\sim$5\% of labels flip, concentrated in the fuzzy GOV/FIS pair). $\Rightarrow$ the
+reference is stable, so the drop measures the \emph{model}, not label noise.
+
+\subsection{Robustness --- ruling out confounds}
+\textbf{Geography (``lost eastern territory?''):} train on West-territory Weimar deputies only. FRG macro-F1
+West $0.436\approx$ East $0.420\approx$ random same-size $0.446$, all $<$ full Weimar $0.507$ --- so
+\emph{training size} dominates, geography doesn't; the gap is temporal. \textbf{Model choice:} the drift
+pattern holds across all four methods. \textbf{People/parties:} the SPD DiD above.
+
+\subsection{The era-neutral taxonomy (the caveat to own)}
+The 12 categories were \emph{induced} to be abstract and era-neutral (``Military \& Defense,'' not
+``Reichswehr'') so that drift would surface as \emph{within}-category vocabulary change. Consequence:
+``continuity of agenda'' is \emph{partly definitional} --- a fixed, both-era label set can't show a topic
+appearing or vanishing. What's genuinely \emph{empirical}: every category keeps a \emph{real, non-zero share}
+in both eras (Gemini's catch-all ``Other'' is \emph{lower} in the FRG, $4.6\%$ vs $8.2\%$ --- the categories
+\emph{fit} the FRG, they're not forced), and the reweighting is moderate. So the defensible claim is
+\textbf{continuity at the policy-domain level}, not a taxonomy-free law.
+
+\section{Anticipated questions (and my answers)}
+\begin{itemize}
+  \item \textbf{``Isn't the agenda-continuity finding just baked into your era-neutral taxonomy?''}
+  Partly, yes --- the label \emph{set} spanning both eras is a design choice. But the \emph{proportions} are an
+  empirical outcome (Gemini labels each speech on content; the mix could have been wildly different, it wasn't),
+  the categories genuinely \emph{fit} the FRG (``Other'' is lower there), and the \emph{language}-rupture half is
+  fully empirical (slide-20 decomposition). The honest claim is continuity at the policy-domain level.
+  \item \textbf{``Why decompose accuracy and not macro-F1?''} Accuracy $=\sum_c p_c r_c$ factors cleanly into a
+  mix term and a recall term; macro-F1 fixes every class weight at $1/12$, so it cannot represent a mix effect at all.
+  \item \textbf{``Is NMF a token-free method?''} No --- it runs on the same TF--IDF tokens. It's \emph{least
+  token-specific}: it represents speeches through topics (pooled co-occurring words) rather than individual
+  discriminative tokens, which is why it drifts least.
+  \item \textbf{``Why does NMF have the smallest gap if it's the least accurate?''} Two reasons: topic
+  aggregation is more robust to single-word turnover, and a floor effect --- starting lower ($0.44$), it has less
+  to lose. Its gap is still drift-dominated.
+  \item \textbf{``Why is Internal Security (SEC) the hardest class?''} Not shared \emph{words} but entangled
+  \emph{events}: a \textit{Putsch} speech is also about government, military, and justice, so those classes win the
+  score. SEC is rare \emph{and} diffuse (the most non-zero features, 212), and even the human/Gemini boundary is
+  fuzzy. In-period precision $0.40$ / recall $0.71$ --- the ``over-predicts and leaks'' fingerprint.
+  \item \textbf{``Does the SPD chart show the 1959 Godesberg break?''} No --- it's the Weimar$\to$Bonn cross-era
+  DiD. Godesberg is the historical emblem of that arc; the literal pre/post-1959 split is a separate analysis
+  (TVD $0.094$).
+  \item \textbf{``How does the model `go blind' to Bundeswehr?''} The vocabulary is frozen on Weimar; an FRG-only
+  word has no column in the matrix and is dropped before the model ever sees it.
+  \item \textbf{``Isn't using Gemini to both label and judge circular?''} For the supervised models, partly ---
+  they're trained on Gemini labels. The unsupervised side never sees labels (cleaner), the $156$ hand-labels are
+  the external audit ($\kappa=0.74$), and the \emph{gap} is measured against a self-consistent reference
+  ($\kappa=1.0$ at T=0), so label noise can't manufacture it.
+  \item \textbf{``Why L1 and not L2?''} L1 zeroes coefficients (readable, sparse word-lists, genuine feature
+  selection); L2 only shrinks them. Same penalized-estimator family, different geometry.
+  \item \textbf{``What would a model that just guesses score?''} Macro-F1 $\approx 1/12\approx 0.08$.
+\end{itemize}
+
+\section{Key numbers (quick reference)}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Scoreboard (macro-F1)} & in-period & FRG & gap \\
+\midrule
+Gemini (reference) & 1.00 & 1.00 & --- \\
+Logistic Regression & 0.66 & 0.50 & 0.16 \\
+XGBoost & 0.68 & 0.50 & 0.18 \\
+NMF (unsup., K=30) & 0.44 & 0.36 & \textbf{0.075} \\
+K-Means (unsup., K=30) & 0.39 & 0.19 & 0.20 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Gap decomposition (accuracy):} gap $\approx$ all within-category vocab drift; mix-shift
+  $\approx 0$; drift\_share $0.88$--$1.04$. Random-guess macro-F1 $\approx 0.08$.
+  \item \textbf{Military case:} share Weimar Gemini $2.8\%$ / logit $3.6\%$; FRG Gemini $5.1\%$ / logit
+  \textbf{$1.8\%$} --- reality rises, prediction falls (blind to \textit{Bundeswehr}).
+  \item \textbf{Validation:} human raw agreement $0.763$ / $\kappa=0.741$ ($n{=}156$); T=0 $\kappa=1.0$;
+  T=0.7 $\kappa\approx0.94$ ($\sim$5\% flips, GOV/FIS).
+  \item \textbf{SPD:} cross-era TVD $0.128$; within-SPD $0.129\approx$ aggregate $0.137$ (not composition);
+  DiD residual TVD $0.087$ (LAB $-0.054$, GOV $+0.035$).
+  \item \textbf{Geographic:} FRG full $0.507$ vs West $0.436\approx$ East $0.420\approx$ random@6k $0.446$.
+  \item \textbf{Scale/cost:} $64{,}483$ speeches; $\sim$92k TF--IDF features ($\sim$86\% shared across eras);
+  Gemini labelling \texteuro$7.78$, 0 failures.
+\end{itemize}
+
+\end{document}

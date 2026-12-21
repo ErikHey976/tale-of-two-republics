@@ -1,0 +1,77 @@
+\section{Method}
+\label{sec:method}
+
+To model topics, I first turn each speech into numerical features using natural language processing (NLP).
+I use the spaCy pipeline with the \texttt{de\_core\_news\_md} German model.
+This pipeline reduces inflected words to their \emph{lemma}, or lexical base form; for example, ``was'', ``is'', and ``will'' share the lemma ``be''.
+I lowercase the lemmas and, using spaCy's part-of-speech tags, keep only content words: nouns, proper nouns, adjectives, and verbs.
+I then filter out stopwords: generic German words (``und'', ``weil'') alongside 48 curated procedural terms, mostly parliamentary boilerplate (``sitzung'', ``ausschuss'').
+To drop OCR fragments and other ultra-rare noise, I also remove any feature appearing in fewer than ten speeches (\texttt{min\_df}\,=\,10), as well as any feature shorter than three characters.
+Intuitively, a feature is a single term, such as \emph{reichsbahn}, following the bag-of-words approach to NLP.
+However, because individual terms may not always carry all the useful information contained inside a sentence, I also include bigrams, phrases made up of two consecutive words.
+For instance, the bigram \emph{achtst\"undig arbeitszeit} (eight-hour working day) captures a concrete labor dispute that its parts, \emph{achtst\"undig} and \emph{arbeitszeit}, only hint at separately.
+
+After preprocessing, I build a document--term matrix using term frequency--inverse document frequency (TF-IDF) vectorization.
+TF-IDF converts every speech into a vector over all features in the vocabulary. 
+The vector is zero for every feature the speech does not contain and positive for those it does.
+Weights are large for terms that appear often in a speech yet in few speeches overall, since such terms are the most useful for pinpointing topics.
+
+I fit the TF-IDF on the training period (Weimar) only, then freeze the vocabulary. 
+This means that vocabulary from early West Germany that was not yet in use in the 1920s, say a newly established institution like the \emph{bundeswehr}, does not have a corresponding feature in the TF-IDF space.
+Such vocabulary ``drops out'', thus raising the complexity of out-of-period prediction in comparison to in-period prediction.
+Why this design choice? 
+Had I instead fit the vocabulary on both eras, future words the model should be blind to by construction would leak into the feature space.
+The extrapolation exercise would no longer be honest.
+The Weimar-fit vocabulary contains 92{,}004 features, 86\% of which appear in both eras.
+
+I run the core prediction task with four methods, two supervised and two unsupervised.
+All of them share one input, the TF-IDF fit on Weimar speeches.
+What differentiates them is how they use it to recover topic structure.
+
+\textbf{K-Means clustering} partitions the TF-IDF matrix into $k$ clusters using Lloyd's algorithm. 
+A speech is assigned to a cluster if and only if the distance between its vector representation and that cluster's centroid is shorter than the distance to all other centroids.
+Importantly, K-Means is blind to a speech's Gemini categorization. 
+Instead, speech vectors are merely clustered together based on the similarity of their terms. 
+K-Means is \emph{unsupervised}.
+Because speeches are assigned to one and only one cluster, the method predicts ``hard'' cluster memberships.
+I choose the number of clusters $k$ with the help of an unsupervised $k$-sweep:
+after fitting K-Means across a grid of six values from 10 to 40, I settle on $k=30$ because it results in the highest observed in-period macro-F1.\footnote{The same held-out 20\% Weimar set is used both to select $k$ and to report in-period performance, so the in-period scores of the unsupervised methods are mildly optimistic. The FRG scores are not, since $k$ is fixed before any Bonn-era speech is scored; if anything, this makes their reported gap slightly wider than the truth. The supervised methods, which tune no hyperparameter on the test set, are unaffected.}
+Due to the results' unsupervised nature, clusters need to be mapped to Gemini categories ex post.
+Each cluster takes the Gemini label most common among its Weimar speeches.
+So, if cluster 1 were mapped to category \texttt{INF}, all speeches predicted to fall in cluster 1 would be assigned to \texttt{INF}.
+
+\textbf{Non-negative Matrix Factorization (NMF)}, like K-Means, is an unsupervised topic model that places speeches into $k$ topics. 
+However, unlike K-Means, NMF assigns ``soft'' topic memberships:
+a speech does not clearly belong to a single topic, instead receiving $k$ weights for $k$ topics.
+NMF works by factorizing the document--term matrix into two different documents $\times$ topics and topics $\times$ terms matrices.
+Incidentally, the $k$-sweep for NMF also yielded $k=30$ topics as in-period macro-F1 optimal; appendix Table~\ref{tab:k-sweep} reports both sweeps.
+Topics are mapped to Gemini categories in the same fashion as for K-Means, but the nature of NMF's topic mix structures necessitates an additional intermediate step.
+I take the topic with the largest weight for any given speech and classify the speech as belonging to said topic, thus enabling a mapping from NMF topic mix to Gemini label via two consecutive argmax steps.
+
+An \textbf{L1 multinomial logistic regression (logit)} linearly predicts a speech's Gemini label directly from the speech vector's features.
+As the first supervised method, it fits one vector $\beta_c$ over the entire vocabulary for each category $c$.
+This vector performs variable selection by putting a weight of zero on almost every feature except for the roughly one to two hundred most distinctive terms per category, which get a weight greater than zero.
+Hence, logit can be conceptualized as picking a small selection from all possible predictors for each $c$ by uncovering the linear relationship between terms and Gemini labels.
+Logit uses the softmax to compute a probability per speech per Gemini category; whichever category has the highest probability is the speech's predicted category.
+The parameter \texttt{class\_weight=balanced} stops big classes from swamping small ones.
+
+\textbf{XGBoost} validates the logit's results via a non-linear, tree-based prediction approach.
+Likewise a \emph{supervised} method, XGBoost fits many shallow trees sequentially. Because XGBoost has no \texttt{class\_weight} parameter, I reproduce the logit's class balancing through per-sample weights.
+Gradient boosting computes a pseudo-residual per round, correcting the previous tree's errors by picking the feature that most minimizes the residual.
+For each speech, summing the leaf values it lands on across all trees gives a score per category, and the highest-scoring category is the prediction.
+As a non-linear approach, XGBoost has the potential advantage of incorporating interactions between terms that the logit cannot capture.
+For instance, one of the trees for the Military category splits first on \emph{marine}: 
+A speech without it barely moves the military score, whereas one where \emph{marine} coincides with \emph{soldat} (soldier) and \emph{wehrpflicht} (conscription) is pushed strongly toward \texttt{MIL}.
+A single fixed weight per term, as in the logit, cannot encode such a joint effect.
+
+To ensure comparability both across methods and across eras, I fit every method once on a fixed subset containing 80\% of Weimar-era speeches.
+Every method is then scored on the same in-period benchmark: the held-out 20\% of Weimar speeches, stratified by year and category.
+After evaluating models in-period, I do not refit them on the whole Weimar corpus, opting instead to extrapolate to all Bonn-era speeches from that same 80\% fit.
+This design choice ensures that differences in results between periods reflect era effects only, instead of being an artifact of differently sized training sets. 
+
+I score every method by its \emph{macro-F1}: an unweighted mean of per-class F1, a metric comparing predictions to Gemini labels using precision and recall.
+Subtracting out-of-period F1 from in-period F1 then defines the temporal extrapolation gap for any given method.
+This gap can be further partitioned into a category-mix shift and a vocabulary drift. 
+However, because macro-F1 holds category size equal by construction, the gap needs to be remeasured via accuracy for this task. Concretely, I compute the accuracy the model would reach if the FRG had Weimar's category mix; the shortfall from there to the true FRG accuracy is within-category drift, and the remainder is mix shift.
+
+The entire pipeline is reproducible under a fixed seed (711): a single entry point, \texttt{python run\_all.py}, executes the fourteen numbered notebooks in order and regenerates every number and figure in this paper from the raw GerParCor corpus.
